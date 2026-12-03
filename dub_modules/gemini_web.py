@@ -355,6 +355,10 @@ _GEMINI_REFUSAL_PHRASES = (
     "unable to help with that",
     "i can't assist with that",
     "something went wrong",
+    "i encountered an error",
+    "could you try again",
+    "i ran into an error",
+    "an error occurred",
     "there was a problem",
     "please try again",
     "ဘာသာစကားမော်ဒယ်",
@@ -492,6 +496,22 @@ async def _click_gemini_retry_button(page) -> bool:
 
 
 async def _submit_prompt_to_box(page, prompt_text: str, wait_for_upload: bool) -> None:
+    """Type the prompt with real input events and verify it was sent.
+
+    v2 (Pip): the old code used locator.fill() on Gemini's
+    contenteditable composer. In the current UI that sets innerText
+    without updating the app's state, so the send button stays
+    disabled, Enter does nothing, and the chat stays empty while the
+    waiter polls 0 chars forever (seen 2026-12-03 on the first
+    modular run: "Prompt sent" printed, 0 chars at 120s+).
+    This version inserts text via execCommand('insertText') - which
+    fires proper input events - falls back to real key typing, and
+    verifies a user message actually appeared in the chat before
+    returning. If the prompt still did not land, it prints a loud
+    manual-rescue message and lets the waiter's manual fallback
+    (Web Studio "Send Enter" button) take over instead of waiting
+    silently for a reply that will never come.
+    """
     await _dismiss_guest_signin_popup(page)
     box = await _find_prompt_box(page)
     try:
@@ -501,9 +521,49 @@ async def _submit_prompt_to_box(page, prompt_text: str, wait_for_upload: bool) -
         box = await _find_prompt_box(page)
         await box.click(timeout=5000)
 
-    await box.fill(prompt_text)
-    await asyncio.sleep(0.6)
-    await _dismiss_guest_signin_popup(page)
+    probe = " ".join(prompt_text.split())[:40]
+
+    async def _box_has_text() -> bool:
+        try:
+            txt = await box.inner_text()
+            return probe in " ".join((txt or "").split())
+        except Exception:
+            return False
+
+    async def _type_via_insert_text() -> bool:
+        try:
+            await page.evaluate(
+                "([el, text]) => { el.focus(); return document.execCommand('insertText', false, text); }",
+                [box, prompt_text],
+            )
+            await asyncio.sleep(0.5)
+            return await _box_has_text()
+        except Exception:
+            return False
+
+    async def _type_via_keyboard() -> bool:
+        try:
+            await box.click(timeout=4000)
+        except Exception:
+            pass
+        try:
+            for i in range(0, len(prompt_text), 1000):
+                await page.keyboard.type(prompt_text[i:i + 1000])
+            await asyncio.sleep(0.5)
+            return await _box_has_text()
+        except Exception:
+            return False
+
+    landed = await _type_via_insert_text()
+    if not landed:
+        print("  -> [Gemini Send] insertText did not stick - typing with real keys...")
+        landed = await _type_via_keyboard()
+
+    if not landed:
+        print("  -> [Gemini Send FAILED] prompt did not land in the chat box.")
+        print("     Browser ထဲမှာ prompt ကို ကိုယ်တိုင် ရိုက်ထည့်/ paste လုပ်ပြီး Send နှိပ်ပါ,")
+        print("     Gemini ဖြေပြီးရင် Web Studio က Send Enter နှိပ်ပါ။")
+        return
 
     send_btn = page.locator(
         "button[aria-label*='send' i], button[aria-label*='发送'], button.send-button"
@@ -539,6 +599,28 @@ async def _submit_prompt_to_box(page, prompt_text: str, wait_for_upload: bool) -
                 await page.keyboard.press("Enter")
     else:
         await page.keyboard.press("Enter")
+
+    # Verify the message actually went into the chat.
+    await asyncio.sleep(3)
+    sent = False
+    for sel in ("user-query", "[data-message-author-role='user']", ".user-query-bubble"):
+        try:
+            if await page.locator(sel).count() > 0:
+                sent = True
+                break
+        except Exception:
+            pass
+    if not sent:
+        try:
+            if not await _box_has_text():
+                sent = True  # box cleared = message was accepted
+        except Exception:
+            pass
+    if not sent:
+        print("  -> [Gemini Send Warn] no user message seen after sending - retrying once...")
+        await _type_via_keyboard()
+        await page.keyboard.press("Enter")
+        await asyncio.sleep(3)
 
 
 async def _send_prompt_and_get_reply(
