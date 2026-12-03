@@ -359,6 +359,10 @@ _GEMINI_REFUSAL_PHRASES = (
     "could you try again",
     "i ran into an error",
     "an error occurred",
+    "try something else",
+    "encountering an error",
+    "having a hard time fulfilling",
+    "against my guidelines",
     "there was a problem",
     "please try again",
     "ဘာသာစကားမော်ဒယ်",
@@ -388,6 +392,12 @@ def _is_gemini_refusal_reply(text: str) -> bool:
         return False
     low = t.lower()
     if len(t) <= 220 and any(p in low for p in _GEMINI_REFUSAL_PHRASES):
+        return True
+    # Gemini keeps rewording its glitch replies; catch the whole family:
+    # a short reply mentioning an error + encounter/try is never a translation.
+    if len(t) <= 220 and "error" in low and (
+        "encounter" in low or "try something else" in low or "try again" in low
+    ):
         return True
     return False
 
