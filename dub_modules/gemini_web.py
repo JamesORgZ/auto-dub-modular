@@ -402,6 +402,27 @@ def _is_gemini_refusal_reply(text: str) -> bool:
     return False
 
 
+_SCENE_MISSING_PHRASES = (
+    "paste the entire", "paste the full", "share the full",
+    "send over the full", "haven't come through", "have not come through",
+    "still haven't", "got cut off", "cut off before reaching",
+    "please paste", "please share", "please send the",
+    "did not come through", "didn't come through",
+)
+
+
+def _is_scene_missing_reply(text: str) -> bool:
+    """Gemini answers like this when the prompt arrived in fragments
+    and the actual scene lines never reached it. Never a translation."""
+    t = (text or "").strip()
+    if not t or len(t) > 700:
+        return False
+    if "-->" in t or t.count("|") >= 2:
+        return False
+    low = t.lower().replace(chr(8217), "'")
+    return any(p in low for p in _SCENE_MISSING_PHRASES)
+
+
 async def _click_gemini_retry_button(page) -> bool:
     """
     Automatically clicks the Gemini Web Redo / Retry button (circular arrow icon under the latest
@@ -506,21 +527,18 @@ async def _click_gemini_retry_button(page) -> bool:
 
 
 async def _submit_prompt_to_box(page, prompt_text: str, wait_for_upload: bool) -> None:
-    """Type the prompt with real input events and verify it was sent.
+    """Place the prompt in Gemini's composer as ONE atomic block, verify
+    the WHOLE text (head AND tail) is in the box, then send.
 
-    v2 (Pip): the old code used locator.fill() on Gemini's
-    contenteditable composer. In the current UI that sets innerText
-    without updating the app's state, so the send button stays
-    disabled, Enter does nothing, and the chat stays empty while the
-    waiter polls 0 chars forever (seen 2026-12-03 on the first
-    modular run: "Prompt sent" printed, 0 chars at 120s+).
-    This version inserts text via execCommand('insertText') - which
-    fires proper input events - falls back to real key typing, and
-    verifies a user message actually appeared in the chat before
-    returning. If the prompt still did not land, it prints a loud
-    manual-rescue message and lets the waiter's manual fallback
-    (Web Studio "Send Enter" button) take over instead of waiting
-    silently for a reply that will never come.
+    v5 (Pip): the original fill() never registered in the current UI
+    (chat stayed empty), and the later fallback typed with
+    keyboard.type() - which turns every newline into an Enter keypress,
+    and Enter SENDS in Gemini's composer - so long prompts arrived as
+    fragments and Gemini kept replying that the scene lines never came
+    through (seen live 2026-12-04). This version only uses atomic
+    insertion methods (clipboard paste, execCommand insertText,
+    keyboard.insertText - none of them dispatch Enter), and never falls
+    back to per-key typing.
     """
     await _dismiss_guest_signin_popup(page)
     box = await _find_prompt_box(page)
@@ -531,50 +549,81 @@ async def _submit_prompt_to_box(page, prompt_text: str, wait_for_upload: bool) -
         box = await _find_prompt_box(page)
         await box.click(timeout=5000)
 
-    probe = " ".join(prompt_text.split())[:40]
+    flat = " ".join(prompt_text.split())
+    head_probe = flat[:40]
+    tail_probe = flat[-40:]
 
-    async def _box_has_text() -> bool:
+    async def _box_holds_whole_prompt() -> bool:
         try:
-            txt = await box.inner_text()
-            return probe in " ".join((txt or "").split())
+            txt = " ".join((await box.inner_text() or "").split())
+        except Exception:
+            return False
+        return (
+            head_probe in txt
+            and tail_probe in txt
+            and len(txt) >= int(len(flat) * 0.9)
+        )
+
+    async def _clear_box() -> None:
+        try:
+            await box.click(timeout=3000)
+            await page.keyboard.press("Control+A")
+            await page.keyboard.press("Delete")
+        except Exception:
+            pass
+
+    async def _fill_via_paste() -> bool:
+        try:
+            try:
+                await page.context.grant_permissions(
+                    ["clipboard-read", "clipboard-write"],
+                    origin="https://gemini.google.com",
+                )
+            except Exception:
+                pass
+            await page.evaluate(
+                "(text) => navigator.clipboard.writeText(text)", prompt_text
+            )
+            await box.click(timeout=3000)
+            await page.keyboard.press("Control+V")
+            await asyncio.sleep(0.6)
+            return await _box_holds_whole_prompt()
         except Exception:
             return False
 
-    async def _type_via_insert_text() -> bool:
+    async def _fill_via_insert_text() -> bool:
         try:
             await page.evaluate(
                 "([el, text]) => { el.focus(); return document.execCommand('insertText', false, text); }",
                 [box, prompt_text],
             )
             await asyncio.sleep(0.5)
-            return await _box_has_text()
+            return await _box_holds_whole_prompt()
         except Exception:
             return False
 
-    async def _type_via_keyboard() -> bool:
+    async def _fill_via_insert_text_api() -> bool:
         try:
-            await box.click(timeout=4000)
-        except Exception:
-            pass
-        try:
-            for i in range(0, len(prompt_text), 1000):
-                await page.keyboard.type(prompt_text[i:i + 1000])
+            await box.click(timeout=3000)
+            await page.keyboard.insert_text(prompt_text)
             await asyncio.sleep(0.5)
-            return await _box_has_text()
+            return await _box_holds_whole_prompt()
         except Exception:
             return False
 
-    landed = await _type_via_insert_text()
+    landed = await _fill_via_paste()
     if not landed:
-        print("  -> [Gemini Send] insertText did not stick - typing with real keys...")
-        landed = await _type_via_keyboard()
+        await _clear_box()
+        landed = await _fill_via_insert_text()
+    if not landed:
+        await _clear_box()
+        landed = await _fill_via_insert_text_api()
 
     if not landed:
-        print("  -> [Gemini Send FAILED] prompt did not land in the chat box.")
-        print("     Browser ထဲမှာ prompt ကို ကိုယ်တိုင် ရိုက်ထည့်/ paste လုပ်ပြီး Send နှိပ်ပါ,")
+        print("  -> [Gemini Send FAILED] prompt could not be placed in the chat box as one block.")
+        print("     Browser ထဲမှာ prompt ကို ကိုယ်တိုင် paste လုပ်ပြီး Send နှိပ်ပါ,")
         print("     Gemini ဖြေပြီးရင် Web Studio က Send Enter နှိပ်ပါ။")
         return
-
     send_btn = page.locator(
         "button[aria-label*='send' i], button[aria-label*='发送'], button.send-button"
     ).last
@@ -607,32 +656,24 @@ async def _submit_prompt_to_box(page, prompt_text: str, wait_for_upload: bool) -
                 await send_btn.click(timeout=4000)
             except Exception:
                 await page.keyboard.press("Enter")
-    else:
-        await page.keyboard.press("Enter")
-
-    # Verify the message actually went into the chat.
+    # Verify the sent user message holds the tail of the prompt too.
+    # (Gemini collapses long messages visually, so a miss here only
+    # warns - the waiter's scene-missing resubmit is the safety net.)
     await asyncio.sleep(3)
-    sent = False
+    sent_whole = False
     for sel in ("user-query", "[data-message-author-role='user']", ".user-query-bubble"):
         try:
-            if await page.locator(sel).count() > 0:
-                sent = True
+            loc = page.locator(sel)
+            cnt = await loc.count()
+            if cnt > 0:
+                bubble = " ".join((await loc.nth(cnt - 1).inner_text() or "").split())
+                if tail_probe in bubble:
+                    sent_whole = True
                 break
         except Exception:
             pass
-    if not sent:
-        try:
-            if not await _box_has_text():
-                sent = True  # box cleared = message was accepted
-        except Exception:
-            pass
-    if not sent:
-        print("  -> [Gemini Send Warn] no user message seen after sending - retrying once...")
-        await _type_via_keyboard()
-        await page.keyboard.press("Enter")
-        await asyncio.sleep(3)
-
-
+    if not sent_whole:
+        print("  -> [Gemini Send Warn] sent message may be incomplete - if Gemini asks for the scene, the waiter resubmits the whole prompt.")
 async def _send_prompt_and_get_reply(
     page,
     prompt_text: str,
@@ -655,6 +696,9 @@ async def _send_prompt_and_get_reply(
     refusal_stable_ticks = 0
     refusal_retries = 0
     max_refusal_retries = 3
+    scene_retries = 0
+    scene_stable_ticks = 0
+    max_scene_retries = 2
     allow_same_as_prev = False
     elapsed = 0.0
     hard_limit = cfg.MAX_WAIT_SECONDS + 300
@@ -671,6 +715,32 @@ async def _send_prompt_and_get_reply(
         # Auto-detect canned Gemini refusal (e.g. '我只是一个语言模型，无法提供这方面的帮助。')
         # and automatically click the Retry (重试 / Try again) button!
         is_new_reply = bool(current_text) and (allow_same_as_prev or current_text != prev_reply)
+
+        # Prompt arrived fragmented -> Gemini asks for the scene instead
+        # of translating. Redo cannot fix that; resubmit the WHOLE prompt.
+        if is_new_reply and _is_scene_missing_reply(current_text) and not generating:
+            scene_stable_ticks += 1
+            if scene_stable_ticks >= 2:
+                if scene_retries < max_scene_retries:
+                    scene_retries += 1
+                    print(
+                        f"  -> [Gemini Scene Missing] Gemini never received the full scene "
+                        f"-> resubmitting whole prompt ({scene_retries}/{max_scene_retries})..."
+                    )
+                    await _submit_prompt_to_box(page, prompt_text, wait_for_upload=False)
+                    await asyncio.sleep(2.5)
+                    prev_reply = current_text
+                    last_text = ""
+                    stable_ticks = 0
+                    scene_stable_ticks = 0
+                    allow_same_as_prev = True
+                    continue
+                else:
+                    print("  -> [Gemini Scene Missing Warn] still incomplete after resubmits.")
+                    return current_text
+        else:
+            scene_stable_ticks = 0
+
         if is_new_reply and _is_gemini_refusal_reply(current_text) and not generating:
             refusal_stable_ticks += 1
             if refusal_stable_ticks >= 2:
