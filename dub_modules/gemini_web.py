@@ -1202,10 +1202,37 @@ async def translate_zh_segments_via_gemini_web(
                 next_after_chunk=next_after,
                 prev_context_lines=ctx_window,
             )
-            raw_reply = await _send_prompt_and_get_reply(
-                page, prompt, wait_for_upload=False
-            )
-            chunk_lines = parse_translated_chunk_locked_to_asr(raw_reply, chunk)
+            # Chunk-level survival: a glitch/refusal reply or a parse
+            # failure no longer kills the whole video. Wait, open a
+            # FRESH chat and resend the chunk (up to 3 attempts).
+            chunk_lines = None
+            last_err: Optional[Exception] = None
+            for attempt in range(1, 4):
+                try:
+                    raw_reply = await _send_prompt_and_get_reply(
+                        page, prompt, wait_for_upload=False
+                    )
+                    if _is_gemini_refusal_reply(raw_reply) or _is_scene_missing_reply(raw_reply):
+                        raise RuntimeError(f"Gemini glitch/refusal reply: {raw_reply[:60]!r}")
+                    chunk_lines = parse_translated_chunk_locked_to_asr(raw_reply, chunk)
+                    break
+                except Exception as e:
+                    last_err = e
+                    if attempt >= 3:
+                        raise
+                    print(
+                        f"  -> [Gemini Chunk Retry] Chunk {c_idx} attempt {attempt}/3 failed ({e}). "
+                        f"Waiting 45s, opening a FRESH chat and resending..."
+                    )
+                    await asyncio.sleep(45)
+                    try:
+                        await page.goto(cfg.GEMINI_URL, wait_until="domcontentloaded")
+                        await asyncio.sleep(1.5)
+                        await _wait_for_gemini_ready(page, timeout_sec=20.0)
+                    except Exception:
+                        pass
+            if chunk_lines is None:
+                raise RuntimeError(f"Chunk {c_idx} failed: {last_err}")
             chunk_lines = await _auto_shorten_overlong_chunk(
                 page, chunk_lines, chunk, next_after
             )
