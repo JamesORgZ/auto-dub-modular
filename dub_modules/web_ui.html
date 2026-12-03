@@ -1,0 +1,2203 @@
+<!DOCTYPE html>
+<html lang="my">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Myanmar AI Auto-Dubbing — Web Studio</title>
+  <style>
+    :root {
+      --bg-base: #050814;
+      --glass-bg: linear-gradient(135deg, rgba(255, 255, 255, 0.11) 0%, rgba(255, 255, 255, 0.045) 52%, rgba(255, 255, 255, 0.075) 100%);
+      --glass-bg-strong: linear-gradient(135deg, rgba(255, 255, 255, 0.16) 0%, rgba(255, 255, 255, 0.06) 100%);
+      --glass-sub: rgba(15, 23, 42, 0.42);
+      --glass-input: rgba(8, 13, 26, 0.52);
+      --glass-border: rgba(255, 255, 255, 0.18);
+      --glass-border-strong: rgba(255, 255, 255, 0.30);
+      --specular-top: rgba(255, 255, 255, 0.44);
+      --specular-side: rgba(255, 255, 255, 0.16);
+      --glass-shadow: 0 20px 50px rgba(0, 0, 0, 0.48), 0 4px 16px rgba(0, 0, 0, 0.28);
+      --text: #f3f7ff;
+      --heading: #ffffff;
+      --muted: rgba(214, 226, 248, 0.72);
+      --accent: #38bdf8;
+      --accent-2: #6366f1;
+      --accent-soft: #7dd3fc;
+      --green: #34d399;
+      --red: #fb7185;
+      --amber: #fbbf24;
+      --cyan: #22d3ee;
+      --log-bg: rgba(4, 8, 18, 0.76);
+      --log-text: #dbeafe;
+      --option-bg: #0f172a;
+      --option-text: #f1f5f9;
+      --radius: 20px;
+      --radius-sm: 12px;
+      --blur-lg: blur(30px) saturate(190%) brightness(1.06);
+      --blur-md: blur(20px) saturate(175%);
+    }
+
+    html[data-theme="crystal"] {
+      --bg-base: #dde8f8;
+      --glass-bg: linear-gradient(135deg, rgba(255, 255, 255, 0.66) 0%, rgba(255, 255, 255, 0.34) 55%, rgba(255, 255, 255, 0.52) 100%);
+      --glass-bg-strong: linear-gradient(135deg, rgba(255, 255, 255, 0.78) 0%, rgba(255, 255, 255, 0.48) 100%);
+      --glass-sub: rgba(255, 255, 255, 0.46);
+      --glass-input: rgba(255, 255, 255, 0.68);
+      --glass-border: rgba(255, 255, 255, 0.72);
+      --glass-border-strong: rgba(255, 255, 255, 0.95);
+      --specular-top: rgba(255, 255, 255, 0.95);
+      --specular-side: rgba(255, 255, 255, 0.55);
+      --glass-shadow: 0 18px 44px rgba(30, 58, 138, 0.14), 0 4px 14px rgba(15, 23, 42, 0.08);
+      --text: #0f172a;
+      --heading: #020617;
+      --muted: #475569;
+      --accent: #0284c7;
+      --accent-2: #4f46e5;
+      --accent-soft: #0369a1;
+      --green: #059669;
+      --red: #e11d48;
+      --amber: #d97706;
+      --cyan: #0891b2;
+      --log-bg: rgba(15, 23, 42, 0.88);
+      --log-text: #e2e8f0;
+      --option-bg: #ffffff;
+      --option-text: #0f172a;
+      --blur-lg: blur(32px) saturate(210%) brightness(1.04);
+      --blur-md: blur(20px) saturate(190%);
+    }
+
+    * { box-sizing: border-box; }
+    html, body { min-height: 100%; }
+    body {
+      margin: 0;
+      font-family: "SF Pro Display", "Segoe UI Variable", "Segoe UI", "Pyidaungsu", "Myanmar Text", system-ui, sans-serif;
+      background: var(--bg-base);
+      color: var(--text);
+      font-size: 14px;
+      line-height: 1.5;
+      overflow-x: hidden;
+      transition: background 0.4s ease, color 0.3s ease;
+    }
+
+    /* ==================== LIQUID AMBIENT MESH BACKDROP ==================== */
+    .liquid-backdrop {
+      position: fixed;
+      inset: 0;
+      z-index: -2;
+      overflow: hidden;
+      background:
+        radial-gradient(1200px 760px at 12% 8%, rgba(37, 99, 235, 0.36), transparent 60%),
+        radial-gradient(960px 680px at 88% 14%, rgba(6, 182, 212, 0.30), transparent 58%),
+        radial-gradient(900px 720px at 78% 88%, rgba(124, 58, 237, 0.34), transparent 60%),
+        radial-gradient(840px 640px at 18% 84%, rgba(236, 72, 153, 0.18), transparent 62%),
+        linear-gradient(160deg, #040712 0%, #091224 48%, #070b1a 100%);
+      transition: background 0.5s ease;
+    }
+    html[data-theme="crystal"] .liquid-backdrop {
+      background:
+        radial-gradient(1100px 760px at 12% 10%, rgba(56, 189, 248, 0.42), transparent 58%),
+        radial-gradient(980px 700px at 86% 16%, rgba(129, 140, 248, 0.36), transparent 56%),
+        radial-gradient(920px 720px at 76% 86%, rgba(244, 114, 182, 0.26), transparent 58%),
+        radial-gradient(880px 640px at 18% 88%, rgba(45, 212, 191, 0.32), transparent 60%),
+        linear-gradient(155deg, #e0ecff 0%, #eef4ff 48%, #dceeff 100%);
+    }
+    .orb {
+      position: absolute;
+      border-radius: 50%;
+      filter: blur(72px);
+      opacity: 0.58;
+      will-change: transform;
+      pointer-events: none;
+    }
+    .orb-1 {
+      width: 520px; height: 520px;
+      top: -120px; left: -90px;
+      background: radial-gradient(circle, rgba(56, 189, 248, 0.55), rgba(37, 99, 235, 0.15) 68%, transparent);
+      animation: floatOrb1 22s ease-in-out infinite alternate;
+    }
+    .orb-2 {
+      width: 480px; height: 480px;
+      top: 12%; right: -110px;
+      background: radial-gradient(circle, rgba(139, 92, 246, 0.52), rgba(59, 130, 246, 0.12) 70%, transparent);
+      animation: floatOrb2 26s ease-in-out infinite alternate;
+    }
+    .orb-3 {
+      width: 540px; height: 540px;
+      bottom: -160px; left: 28%;
+      background: radial-gradient(circle, rgba(34, 211, 238, 0.42), rgba(16, 185, 129, 0.12) 68%, transparent);
+      animation: floatOrb3 30s ease-in-out infinite alternate;
+    }
+    @keyframes floatOrb1 {
+      0% { transform: translate(0, 0) scale(1); }
+      100% { transform: translate(110px, 70px) scale(1.14); }
+    }
+    @keyframes floatOrb2 {
+      0% { transform: translate(0, 0) scale(1.06); }
+      100% { transform: translate(-95px, 95px) scale(0.94); }
+    }
+    @keyframes floatOrb3 {
+      0% { transform: translate(0, 0) scale(0.96); }
+      100% { transform: translate(85px, -80px) scale(1.12); }
+    }
+
+    /* Subtle translucent glass scrollbars */
+    ::-webkit-scrollbar { width: 8px; height: 8px; }
+    ::-webkit-scrollbar-track { background: transparent; }
+    ::-webkit-scrollbar-thumb {
+      background: rgba(148, 163, 184, 0.28);
+      border-radius: 99px;
+      border: 2px solid transparent;
+      background-clip: content-box;
+    }
+    ::-webkit-scrollbar-thumb:hover { background: rgba(148, 163, 184, 0.5); background-clip: content-box; }
+
+    /* ==================== FLOATING LIQUID GLASS HEADER ==================== */
+    header {
+      position: sticky;
+      top: 12px;
+      z-index: 40;
+      max-width: 1420px;
+      margin: 12px auto 0;
+      width: calc(100% - 28px);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 10px 16px;
+      border-radius: 22px;
+      background: var(--glass-bg-strong);
+      backdrop-filter: var(--blur-lg);
+      -webkit-backdrop-filter: var(--blur-lg);
+      border: 1px solid var(--glass-border-strong);
+      box-shadow:
+        var(--glass-shadow),
+        inset 0 1px 1px var(--specular-top),
+        inset 0 -1px 1px rgba(255, 255, 255, 0.08);
+      flex-wrap: wrap;
+    }
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-weight: 700;
+      font-size: 16px;
+      letter-spacing: 0.2px;
+      color: var(--heading);
+      text-shadow: 0 1px 12px rgba(56, 189, 248, 0.25);
+    }
+    .brand span.badge {
+      font-size: 11px;
+      background: linear-gradient(135deg, rgba(56, 189, 248, 0.30), rgba(99, 102, 241, 0.28));
+      color: var(--accent-soft);
+      border: 1px solid rgba(125, 211, 252, 0.42);
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.35);
+      padding: 2px 9px;
+      border-radius: 99px;
+      font-weight: 700;
+      letter-spacing: 0.3px;
+    }
+
+    /* Segmented Liquid Glass Nav Capsule */
+    nav.tabs {
+      display: flex;
+      gap: 4px;
+      padding: 4px;
+      border-radius: 999px;
+      background: var(--glass-sub);
+      border: 1px solid var(--glass-border);
+      box-shadow: inset 0 2px 6px rgba(0, 0, 0, 0.16);
+      flex-wrap: wrap;
+    }
+    nav.tabs button {
+      background: transparent;
+      color: var(--muted);
+      border: 1px solid transparent;
+      padding: 7px 15px;
+      border-radius: 999px;
+      cursor: pointer;
+      font-weight: 600;
+      font-size: 13px;
+      transition: all 0.22s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    nav.tabs button:hover {
+      color: var(--heading);
+      background: rgba(255, 255, 255, 0.10);
+    }
+    nav.tabs button.active {
+      background: linear-gradient(135deg, rgba(56, 189, 248, 0.55), rgba(99, 102, 241, 0.52));
+      color: #ffffff;
+      border-color: rgba(255, 255, 255, 0.42);
+      box-shadow:
+        0 6px 20px rgba(56, 189, 248, 0.30),
+        inset 0 1px 1px rgba(255, 255, 255, 0.55);
+      text-shadow: 0 1px 4px rgba(0, 0, 0, 0.25);
+    }
+
+    .status-bar {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+    .pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      padding: 6px 12px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 600;
+      background: var(--glass-sub);
+      border: 1px solid var(--glass-border);
+      box-shadow: inset 0 1px 0 var(--specular-side);
+      color: var(--text);
+      cursor: pointer;
+      transition: all 0.18s ease;
+      user-select: none;
+    }
+    .pill:hover {
+      background: rgba(255, 255, 255, 0.14);
+      border-color: var(--glass-border-strong);
+      transform: translateY(-1px);
+    }
+    .dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: var(--muted);
+    }
+    .dot.ok { background: #34d399; box-shadow: 0 0 10px #34d399; }
+    .dot.err { background: #fb7185; box-shadow: 0 0 8px #fb7185; }
+    .dot.run { background: #fbbf24; box-shadow: 0 0 10px #fbbf24; animation: pulse 1.1s infinite; }
+    @keyframes pulse { 0%,100% { opacity: 1; transform: scale(1); } 50% { opacity: 0.45; transform: scale(0.82); } }
+
+    /* ==================== MAIN LAYOUT & LIQUID GLASS CARDS ==================== */
+    main {
+      max-width: 1440px;
+      margin: 0 auto;
+      padding: 18px 18px 46px;
+    }
+    .tab-pane { display: none; animation: paneIn 0.28s cubic-bezier(0.22, 1, 0.36, 1); }
+    .tab-pane.active { display: block; }
+    @keyframes paneIn {
+      from { opacity: 0; transform: translateY(8px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    .grid-2 {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 18px;
+    }
+    .grid-tuner {
+      display: grid;
+      grid-template-columns: minmax(0, 1.55fr) 380px;
+      gap: 18px;
+      align-items: start;
+    }
+    @media (max-width: 1020px) {
+      .grid-2, .grid-tuner { grid-template-columns: 1fr; }
+    }
+
+    .card {
+      position: relative;
+      background: var(--glass-bg);
+      backdrop-filter: var(--blur-lg);
+      -webkit-backdrop-filter: var(--blur-lg);
+      border: 1px solid var(--glass-border);
+      border-radius: var(--radius);
+      padding: 18px 19px;
+      margin-bottom: 18px;
+      box-shadow:
+        var(--glass-shadow),
+        inset 0 1px 1px var(--specular-top),
+        inset 1px 0 0 var(--specular-side),
+        inset 0 -1px 0 rgba(255, 255, 255, 0.05);
+      overflow: hidden;
+      transition: border-color 0.25s ease, box-shadow 0.25s ease;
+    }
+    .card::before {
+      content: "";
+      position: absolute;
+      top: 0; left: 10%; right: 10%;
+      height: 1px;
+      background: linear-gradient(90deg, transparent, var(--specular-top), transparent);
+      pointer-events: none;
+    }
+    .card::after {
+      content: "";
+      position: absolute;
+      inset: 0;
+      border-radius: inherit;
+      background: radial-gradient(
+        420px circle at var(--mx, 50%) var(--my, -20%),
+        rgba(255, 255, 255, 0.11),
+        transparent 62%
+      );
+      opacity: 0;
+      transition: opacity 0.3s ease;
+      pointer-events: none;
+    }
+    .card:hover {
+      border-color: var(--glass-border-strong);
+    }
+    .card:hover::after { opacity: 1; }
+    .card > * { position: relative; z-index: 1; }
+
+    .card h2 {
+      margin: 0 0 14px;
+      font-size: 15px;
+      font-weight: 700;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      color: var(--heading);
+    }
+    .card h3 {
+      margin: 14px 0 9px;
+      font-size: 11.5px;
+      font-weight: 700;
+      color: var(--accent-soft);
+      text-transform: uppercase;
+      letter-spacing: 0.7px;
+    }
+
+    /* ==================== LIQUID GLASS BUTTONS ==================== */
+    .btn {
+      position: relative;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      background: linear-gradient(135deg, rgba(255, 255, 255, 0.16), rgba(255, 255, 255, 0.06));
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      color: var(--text);
+      border: 1px solid var(--glass-border-strong);
+      box-shadow:
+        0 4px 14px rgba(0, 0, 0, 0.16),
+        inset 0 1px 0 var(--specular-top);
+      padding: 8px 15px;
+      border-radius: 12px;
+      cursor: pointer;
+      font-size: 13px;
+      font-weight: 600;
+      transition: all 0.2s cubic-bezier(0.22, 1, 0.36, 1);
+      text-decoration: none;
+    }
+    .btn:hover {
+      transform: translateY(-1px);
+      background: linear-gradient(135deg, rgba(255, 255, 255, 0.24), rgba(255, 255, 255, 0.10));
+      border-color: rgba(255, 255, 255, 0.48);
+      box-shadow:
+        0 8px 22px rgba(0, 0, 0, 0.22),
+        inset 0 1px 1px rgba(255, 255, 255, 0.55);
+    }
+    .btn:active { transform: translateY(0) scale(0.98); }
+    .btn:disabled { opacity: 0.42; cursor: not-allowed; transform: none; }
+
+    .btn.primary {
+      background: linear-gradient(135deg, rgba(56, 189, 248, 0.68), rgba(59, 130, 246, 0.65));
+      border-color: rgba(186, 230, 253, 0.55);
+      color: #ffffff;
+      box-shadow: 0 8px 24px rgba(56, 189, 248, 0.28), inset 0 1px 1px rgba(255, 255, 255, 0.55);
+    }
+    .btn.primary:hover {
+      background: linear-gradient(135deg, rgba(56, 189, 248, 0.84), rgba(59, 130, 246, 0.80));
+      box-shadow: 0 10px 28px rgba(56, 189, 248, 0.42), inset 0 1px 1px rgba(255, 255, 255, 0.72);
+    }
+    .btn.success {
+      background: linear-gradient(135deg, rgba(52, 211, 153, 0.68), rgba(16, 185, 129, 0.66));
+      border-color: rgba(167, 243, 208, 0.55);
+      color: #ffffff;
+      box-shadow: 0 8px 24px rgba(16, 185, 129, 0.28), inset 0 1px 1px rgba(255, 255, 255, 0.52);
+    }
+    .btn.success:hover {
+      background: linear-gradient(135deg, rgba(52, 211, 153, 0.84), rgba(16, 185, 129, 0.82));
+      box-shadow: 0 10px 28px rgba(16, 185, 129, 0.42), inset 0 1px 1px rgba(255, 255, 255, 0.68);
+    }
+    .btn.danger {
+      background: linear-gradient(135deg, rgba(251, 113, 133, 0.68), rgba(225, 29, 72, 0.66));
+      border-color: rgba(254, 205, 211, 0.50);
+      color: #ffffff;
+      box-shadow: 0 8px 24px rgba(225, 29, 72, 0.26), inset 0 1px 1px rgba(255, 255, 255, 0.48);
+    }
+    .btn.danger:hover {
+      background: linear-gradient(135deg, rgba(251, 113, 133, 0.84), rgba(225, 29, 72, 0.82));
+    }
+    .btn.amber {
+      background: linear-gradient(135deg, rgba(251, 191, 36, 0.68), rgba(217, 119, 6, 0.66));
+      border-color: rgba(254, 243, 199, 0.50);
+      color: #ffffff;
+      box-shadow: 0 8px 24px rgba(217, 119, 6, 0.26), inset 0 1px 1px rgba(255, 255, 255, 0.48);
+    }
+    .btn.sm { padding: 5px 10px; font-size: 12px; border-radius: 10px; }
+    .btn.full { width: 100%; }
+
+    .row { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+    .row-between { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
+
+    /* ==================== GLASS INPUTS, SLIDERS & TOGGLES ==================== */
+    input[type="text"], input[type="number"], input[type="password"], select {
+      background: var(--glass-input);
+      color: var(--text);
+      border: 1px solid var(--glass-border);
+      border-radius: 11px;
+      padding: 7px 11px;
+      font-size: 13px;
+      width: 100%;
+      box-shadow: inset 0 2px 6px rgba(0, 0, 0, 0.14);
+      outline: none;
+      transition: border-color 0.2s, box-shadow 0.2s;
+    }
+    input[type="text"]:focus, input[type="number"]:focus, input[type="password"]:focus, select:focus {
+      border-color: var(--accent);
+      box-shadow: 0 0 0 3px rgba(56, 189, 248, 0.22), inset 0 1px 4px rgba(0, 0, 0, 0.12);
+    }
+    select option {
+      background: var(--option-bg);
+      color: var(--option-text);
+    }
+
+    /* Liquid Glass Range Slider */
+    input[type="range"] {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 100%;
+      height: 7px;
+      border-radius: 99px;
+      background: linear-gradient(90deg, rgba(56, 189, 248, 0.35), rgba(148, 163, 184, 0.22));
+      border: 1px solid var(--glass-border);
+      outline: none;
+      cursor: pointer;
+    }
+    input[type="range"]::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 18px;
+      height: 18px;
+      border-radius: 50%;
+      background: radial-gradient(circle at 35% 30%, #ffffff 0%, #bae6fd 58%, #38bdf8 100%);
+      border: 1.5px solid rgba(255, 255, 255, 0.9);
+      box-shadow: 0 2px 10px rgba(56, 189, 248, 0.55), inset 0 1px 2px rgba(255, 255, 255, 0.9);
+      transition: transform 0.14s ease, box-shadow 0.14s ease;
+    }
+    input[type="range"]::-webkit-slider-thumb:hover {
+      transform: scale(1.16);
+      box-shadow: 0 0 14px rgba(56, 189, 248, 0.8);
+    }
+
+    /* Liquid Glass iOS-style Toggle Switches */
+    label.check {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      cursor: pointer;
+      font-size: 13px;
+      padding: 5px 6px;
+      border-radius: 10px;
+      user-select: none;
+      transition: background 0.15s;
+    }
+    label.check:hover { background: rgba(255, 255, 255, 0.06); }
+    label.check input[type="checkbox"] {
+      -webkit-appearance: none;
+      appearance: none;
+      flex-shrink: 0;
+      width: 38px;
+      height: 22px;
+      border-radius: 999px;
+      position: relative;
+      background: rgba(148, 163, 184, 0.28);
+      border: 1px solid var(--glass-border-strong);
+      box-shadow: inset 0 2px 5px rgba(0, 0, 0, 0.22);
+      cursor: pointer;
+      transition: background 0.22s ease, border-color 0.22s ease;
+    }
+    label.check input[type="checkbox"]::after {
+      content: "";
+      position: absolute;
+      top: 2px;
+      left: 2px;
+      width: 16px;
+      height: 16px;
+      border-radius: 50%;
+      background: linear-gradient(180deg, #ffffff, #e2e8f0);
+      box-shadow: 0 2px 6px rgba(0, 0, 0, 0.35);
+      transition: transform 0.22s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    label.check input[type="checkbox"]:checked {
+      background: linear-gradient(135deg, rgba(56, 189, 248, 0.85), rgba(99, 102, 241, 0.85));
+      border-color: rgba(186, 230, 253, 0.72);
+      box-shadow: 0 0 12px rgba(56, 189, 248, 0.35), inset 0 1px 1px rgba(255, 255, 255, 0.45);
+    }
+    label.check input[type="checkbox"]:checked::after {
+      transform: translateX(16px);
+    }
+
+    .field { margin-bottom: 11px; }
+    .field-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 12px;
+      color: var(--muted);
+      margin-bottom: 5px;
+    }
+    .field-head strong { color: var(--text); font-weight: 600; }
+    .field-val { color: var(--accent-soft); font-family: Consolas, monospace; font-weight: 700; }
+
+    .settings-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(225px, 1fr));
+      gap: 12px;
+    }
+
+    /* ==================== TERMINAL & PROGRESS ==================== */
+    .prog-wrap {
+      background: var(--glass-input);
+      border: 1px solid var(--glass-border-strong);
+      border-radius: 14px;
+      padding: 10px 13px;
+      margin-bottom: 12px;
+      box-shadow: inset 0 1px 0 var(--specular-side);
+      display: none;
+    }
+    .prog-wrap.show { display: block; }
+    .prog-bar-bg {
+      height: 9px;
+      background: rgba(148, 163, 184, 0.2);
+      border-radius: 99px;
+      overflow: hidden;
+      margin-top: 7px;
+    }
+    .prog-bar-fill {
+      height: 100%;
+      width: 0%;
+      border-radius: 99px;
+      background: linear-gradient(90deg, #38bdf8, #818cf8, #22d3ee);
+      box-shadow: 0 0 14px rgba(56, 189, 248, 0.65);
+      transition: width 0.35s ease;
+    }
+    .log-box {
+      background: var(--log-bg);
+      border: 1px solid var(--glass-border);
+      border-radius: 14px;
+      padding: 12px 14px;
+      height: 315px;
+      overflow-y: auto;
+      font-family: "Cascadia Code", Consolas, "Courier New", monospace;
+      font-size: 12px;
+      white-space: pre-wrap;
+      word-break: break-word;
+      color: var(--log-text);
+      box-shadow: inset 0 4px 18px rgba(0, 0, 0, 0.35);
+    }
+
+    /* ==================== GLASS LIST ITEMS & DROPZONE ==================== */
+    .item-list { display: flex; flex-direction: column; gap: 9px; }
+    .item-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      background: var(--glass-sub);
+      border: 1px solid var(--glass-border);
+      box-shadow: inset 0 1px 0 var(--specular-side);
+      border-radius: 14px;
+      padding: 10px 13px;
+      flex-wrap: wrap;
+      transition: all 0.18s ease;
+    }
+    .item-row:hover {
+      border-color: var(--glass-border-strong);
+      transform: translateY(-1px);
+    }
+    .item-meta { font-size: 12px; color: var(--muted); margin-top: 2px; }
+    .tag {
+      display: inline-block;
+      padding: 2px 8px;
+      border-radius: 99px;
+      font-size: 11px;
+      font-weight: 700;
+      background: rgba(148, 163, 184, 0.22);
+      color: var(--text);
+      border: 1px solid rgba(255, 255, 255, 0.18);
+    }
+    .tag.short { background: rgba(56, 189, 248, 0.22); color: var(--accent-soft); border-color: rgba(56, 189, 248, 0.4); }
+    .tag.long { background: rgba(168, 85, 247, 0.24); color: #d8b4fe; border-color: rgba(168, 85, 247, 0.42); }
+    html[data-theme="crystal"] .tag.long { color: #6b21a8; }
+    .tag.preset { background: rgba(52, 211, 153, 0.22); color: var(--green); border-color: rgba(52, 211, 153, 0.45); }
+
+    .dropzone {
+      border: 1.5px dashed rgba(125, 211, 252, 0.48);
+      background: linear-gradient(135deg, rgba(56, 189, 248, 0.08), rgba(99, 102, 241, 0.06));
+      border-radius: 15px;
+      padding: 18px 14px;
+      text-align: center;
+      color: var(--muted);
+      cursor: pointer;
+      transition: all 0.2s ease;
+      margin-bottom: 13px;
+      box-shadow: inset 0 1px 0 var(--specular-side);
+    }
+    .dropzone:hover, .dropzone.drag {
+      border-color: var(--accent);
+      background: linear-gradient(135deg, rgba(56, 189, 248, 0.18), rgba(99, 102, 241, 0.14));
+      color: var(--heading);
+      box-shadow: 0 0 24px rgba(56, 189, 248, 0.18), inset 0 1px 0 rgba(255, 255, 255, 0.35);
+    }
+
+    /* ==================== BLUR TUNER CANVAS ==================== */
+    .canvas-shell {
+      background: rgba(4, 8, 16, 0.82);
+      border: 1px solid var(--glass-border-strong);
+      border-radius: 16px;
+      overflow: hidden;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      min-height: 440px;
+      position: relative;
+      box-shadow: inset 0 4px 20px rgba(0, 0, 0, 0.48);
+    }
+    #blurCanvas {
+      max-width: 100%;
+      max-height: 68vh;
+      display: block;
+      cursor: crosshair;
+      touch-action: none;
+    }
+    .canvas-empty {
+      color: var(--muted);
+      text-align: center;
+      padding: 40px 20px;
+    }
+    .timeline-bar {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      margin-top: 12px;
+      padding: 8px 11px;
+      border-radius: 14px;
+      background: var(--glass-sub);
+      border: 1px solid var(--glass-border);
+    }
+    .time-label {
+      font-family: Consolas, monospace;
+      font-size: 12px;
+      min-width: 108px;
+      text-align: center;
+      color: var(--accent-soft);
+      font-weight: 700;
+    }
+
+    code {
+      background: var(--glass-sub);
+      border: 1px solid var(--glass-border);
+      padding: 1px 6px;
+      border-radius: 6px;
+      font-family: Consolas, monospace;
+      font-size: 12px;
+    }
+
+    /* ==================== LIQUID GLASS TOAST & MODAL ==================== */
+    #toast {
+      position: fixed;
+      right: 20px;
+      bottom: 20px;
+      z-index: 99;
+      background: linear-gradient(135deg, rgba(56, 189, 248, 0.78), rgba(59, 130, 246, 0.78));
+      backdrop-filter: blur(22px) saturate(190%);
+      -webkit-backdrop-filter: blur(22px) saturate(190%);
+      border: 1px solid rgba(255, 255, 255, 0.45);
+      color: #ffffff;
+      padding: 11px 18px;
+      border-radius: 14px;
+      font-weight: 600;
+      font-size: 13px;
+      box-shadow: 0 14px 36px rgba(0, 0, 0, 0.45), inset 0 1px 1px rgba(255, 255, 255, 0.55);
+      opacity: 0;
+      transform: translateY(12px) scale(0.96);
+      pointer-events: none;
+      transition: all 0.24s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    #toast.show { opacity: 1; transform: translateY(0) scale(1); }
+    #toast.err { background: linear-gradient(135deg, rgba(251, 113, 133, 0.84), rgba(225, 29, 72, 0.84)); }
+    #toast.ok { background: linear-gradient(135deg, rgba(52, 211, 153, 0.84), rgba(16, 185, 129, 0.84)); }
+    #toast.amber { background: linear-gradient(135deg, rgba(251, 191, 36, 0.84), rgba(217, 119, 6, 0.84)); }
+
+    .modal-bg {
+      position: fixed;
+      inset: 0;
+      z-index: 70;
+      background: rgba(3, 7, 18, 0.62);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+    }
+    .modal-bg.show { display: flex; }
+    .modal-box {
+      background: var(--glass-bg-strong);
+      backdrop-filter: var(--blur-lg);
+      -webkit-backdrop-filter: var(--blur-lg);
+      border: 1px solid var(--glass-border-strong);
+      box-shadow: var(--glass-shadow), inset 0 1px 1px var(--specular-top);
+      border-radius: 22px;
+      max-width: 980px;
+      width: 100%;
+      padding: 16px;
+    }
+    .modal-box video {
+      width: 100%;
+      max-height: 75vh;
+      background: #000;
+      border-radius: 14px;
+      border: 1px solid var(--glass-border);
+    }
+  </style>
+</head>
+<body>
+  <div class="liquid-backdrop" aria-hidden="true">
+    <div class="orb orb-1"></div>
+    <div class="orb orb-2"></div>
+    <div class="orb orb-3"></div>
+  </div>
+  <header>
+    <div class="brand">
+      🎬 Myanmar AI Dub Studio <span class="badge">Liquid Glass</span>
+    </div>
+    <nav class="tabs">
+      <button class="active" data-tab="tab-run">⚡ Run &amp; Queue</button>
+      <button data-tab="tab-blur">🔲 Blur &amp; Subtitle Tuner</button>
+      <button data-tab="tab-settings">🎛️ All Settings</button>
+      <button data-tab="tab-assets">🎙️ Voice Refs &amp; Fonts</button>
+    </nav>
+    <div class="status-bar">
+            <div class="pill" id="themePill" onclick="toggleGlassTheme()" title="Switch Dark Aurora / Crystal Light Glass">
+        <span id="themeIcon">✨</span>
+        <span id="themeText">Aurora</span>
+      </div>
+      <div class="pill" id="gpuPill" onclick="checkGpuHealth()" title="Click to test 3060 GPU Server">
+        <span class="dot" id="gpuDot"></span>
+        <span id="gpuText">GPU: Checking...</span>
+      </div>
+      <div class="pill" id="runPill">
+        <span class="dot" id="runDot"></span>
+        <span id="runText">Idle</span>
+      </div>
+    </div>
+  </header>
+
+  <main>
+    <!-- ==================== TAB 1: RUN & QUEUE ==================== -->
+    <section id="tab-run" class="tab-pane active">
+      <div class="card">
+        <h2>
+          <span>🚀 Pipeline Control (အလုပ်စတင်ရန်)</span>
+          <span id="quickMixInfo" style="font-size:12px;color:var(--accent-soft);font-weight:500;"></span>
+        </h2>
+        <div class="row" style="margin-bottom:12px;">
+          <button class="btn success" id="btnStart" onclick="startPipeline()">▶ Start Dubbing</button>
+          <button class="btn danger" id="btnStop" onclick="stopPipeline()" disabled>⏹ Stop</button>
+          <button class="btn amber" id="btnEnter" onclick="sendEnter()" disabled title="Browser မှာ Enter နှိပ်ခိုင်းရင် ဒီခလုတ်နှိပ်ပါ">⏎ Send Enter (Continue)</button>
+          <button class="btn" onclick="openFolder('output')">📂 Open Output Folder</button>
+          <button class="btn" onclick="refreshAll()">🔄 Refresh</button>
+        </div>
+
+        <div class="prog-wrap" id="progWrap">
+          <div class="row-between" style="font-family:Consolas,monospace;font-size:12px;">
+            <span id="progText">Rendering...</span>
+            <span id="progPct" style="color:var(--cyan);font-weight:700;">0%</span>
+          </div>
+          <div class="prog-bar-bg"><div class="prog-bar-fill" id="progFill"></div></div>
+        </div>
+
+        <div class="log-box" id="logBox">Ready. Click "▶ Start Dubbing" to run dub_all.py...</div>
+      </div>
+
+      <div class="grid-2">
+        <div class="card">
+          <h2>
+            <span>📥 Input Videos Queue</span>
+            <select id="uploadFolder" style="width:auto;">
+              <option value="input_short">input_short (≤15 min)</option>
+              <option value="input_long">input_long (1–2 hr)</option>
+              <option value="input_videos">input_videos (Auto)</option>
+            </select>
+          </h2>
+          <div class="dropzone" id="videoDropzone" onclick="document.getElementById('videoFileInput').click()">
+            <div>📁 ဗီဒီယိုဖိုင် (.mp4 / .mov / .mkv) ကို ဒီမှာ ဆွဲထည့်ပါ သို့မဟုတ် နှိပ်ပြီးရွေးပါ</div>
+            <div id="uploadProgText" style="margin-top:6px;font-size:12px;color:var(--accent-soft);"></div>
+          </div>
+          <input type="file" id="videoFileInput" accept=".mp4,.mov,.mkv" multiple style="display:none" />
+          <div class="item-list" id="videoList"></div>
+        </div>
+
+        <div class="card">
+          <h2>
+            <span>📤 Completed Outputs (output/)</span>
+            <button class="btn sm" onclick="loadOutputs()">🔄 Refresh</button>
+          </h2>
+          <div style="font-size:12px;color:var(--muted);margin-bottom:10px;">
+            💡 Blur သို့မဟုတ် BGM အသံပြန်ချိန်ပြီးရင် <b>"🔄 Re-Render MP4"</b> နှိပ်ပြီး <b>Start Dubbing</b> ပြန်နှိပ်ရုံနဲ့ အစကပြန်မလုပ်ဘဲ MP4 အသစ်တန်းထုတ်ပေးပါမယ်။
+          </div>
+          <div class="item-list" id="outputList"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== TAB 2: VISUAL BLUR & SUBTITLE TUNER ==================== -->
+    <section id="tab-blur" class="tab-pane">
+      <div class="card" style="padding:11px 15px;">
+        <div class="row-between">
+          <div class="row" style="flex:1;min-width:260px;">
+            <strong style="white-space:nowrap;">🎬 Video:</strong>
+            <select id="tunerVideoSelect" style="max-width:460px;" onchange="onTunerVideoChange()"></select>
+          </div>
+          <div class="row">
+            <button class="btn primary" id="btnAutoBlur" onclick="runAutoBlur()">🔍 Auto-Detect Blur</button>
+            <button class="btn" onclick="loadVideos(true)">🔄 Refresh List</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="grid-tuner">
+        <div class="card">
+          <div class="canvas-shell" id="canvasShell">
+            <canvas id="blurCanvas" style="display:none;"></canvas>
+            <div class="canvas-empty" id="canvasEmpty">
+              ဗီဒီယိုမရှိသေးပါ — "⚡ Run &amp; Queue" Tab မှာ ဗီဒီယိုအရင်ထည့်ပါ
+            </div>
+          </div>
+          <div class="timeline-bar">
+            <button class="btn sm" onclick="jumpTime(-10)">-10s</button>
+            <button class="btn sm" onclick="jumpTime(-2)">-2s</button>
+            <input type="range" id="timeSlider" min="0" max="60" step="0.2" value="5" />
+            <div class="time-label" id="timeLabel">00:00 / 00:00</div>
+            <button class="btn sm" onclick="jumpTime(2)">+2s</button>
+            <button class="btn sm" onclick="jumpTime(10)">+10s</button>
+          </div>
+          <div style="margin-top:8px;font-size:12px;color:var(--muted);" id="tunerStatus">
+            💡 ပုံပေါ်မှာ Mouse နဲ့ ဆွဲပြီး Blur Box အသစ်ဆွဲနိုင်သလို Box အလယ်ကို ဆွဲရွှေ့ / ထောင့် ၄ ခုကို ဆွဲချဲ့နိုင်ပါတယ်။
+          </div>
+        </div>
+
+        <div class="card" style="margin-bottom:0;">
+          <h2>🔲 Blur &amp; Subtitle Controls</h2>
+
+          <div class="grid-2" style="gap:8px;margin-bottom:8px;">
+            <div class="field" style="margin-bottom:0;">
+              <div class="field-head"><strong>Blur Mode</strong></div>
+              <select id="b_mode" onchange="redrawCanvas()">
+                <option value="manual">manual (ကိုယ်တိုင်ချိန်)</option>
+                <option value="auto">auto (အလိုအလျောက်)</option>
+                <option value="off">off (မဝါးပါ)</option>
+              </select>
+            </div>
+            <div class="field" style="margin-bottom:0;">
+              <div class="field-head"><strong>Blur Style</strong></div>
+              <select id="b_style" onchange="redrawCanvas()">
+                <option value="frosted">frosted (အနားချော+မှန်နက်)</option>
+                <option value="feathered">feathered (အနားချောသီးသန့်)</option>
+                <option value="box">box (ရိုးရိုး BoxBlur)</option>
+                <option value="delogo">delogo (ဘေးအရောင်ဆွဲဖျောက်)</option>
+              </select>
+            </div>
+          </div>
+
+          <label class="check"><input type="checkbox" id="b_dynamic" checked /> Dynamic Blur (စကားပြောချိန်မှာပဲ Blur ပေါ်မယ်)</label>
+          <label class="check"><input type="checkbox" id="b_show_box" checked onchange="redrawCanvas()" /> Show Yellow Box &amp; Handles</label>
+          <label class="check"><input type="checkbox" id="b_show_sub" checked onchange="redrawCanvas()" /> Preview Burmese Neon Subtitle</label>
+
+          <h3>Box Position &amp; Intensity</h3>
+          <div class="field">
+            <div class="field-head"><span>X Position (%)</span><span class="field-val" id="v_bx">15.0%</span></div>
+            <input type="range" id="b_x" min="0" max="90" step="0.2" value="15" oninput="onBlurSlider(true)" />
+          </div>
+          <div class="field">
+            <div class="field-head"><span>Y Position (%)</span><span class="field-val" id="v_by">83.5%</span></div>
+            <input type="range" id="b_y" min="30" max="96" step="0.2" value="83.5" oninput="onBlurSlider(true)" />
+          </div>
+          <div class="field">
+            <div class="field-head"><span>Width (%)</span><span class="field-val" id="v_bw">70.0%</span></div>
+            <input type="range" id="b_w" min="6" max="100" step="0.2" value="70" oninput="onBlurSlider(true)" />
+          </div>
+          <div class="field">
+            <div class="field-head"><span>Height (%)</span><span class="field-val" id="v_bh">7.2%</span></div>
+            <input type="range" id="b_h" min="2" max="28" step="0.2" value="7.2" oninput="onBlurSlider(true)" />
+          </div>
+          <div class="field">
+            <div class="field-head"><span>Blur Strength (4–32)</span><span class="field-val" id="v_bstr">14</span></div>
+            <input type="range" id="b_strength" min="4" max="32" step="1" value="14" oninput="onBlurSlider(false)" />
+          </div>
+          <div class="field">
+            <div class="field-head"><span>Frosted Dark Tint (%)</span><span class="field-val" id="v_btint">25%</span></div>
+            <input type="range" id="b_tint" min="0" max="65" step="1" value="25" oninput="onBlurSlider(false)" />
+          </div>
+
+          <h3>Burmese Subtitle Style</h3>
+          <label class="check"><input type="checkbox" id="b_align_sub" checked onchange="redrawCanvas()" /> Auto-Align Subtitle on Blur Box</label>
+          <div class="field">
+            <div class="field-head"><span>Sample Preview Text</span></div>
+            <input type="text" id="b_sample_text" value="ဒါက မြန်မာစာတန်း နမူနာပုံစံ ဖြစ်ပါတယ်" oninput="redrawCanvas()" />
+          </div>
+          <div class="field">
+            <div class="field-head"><span>Font Size (px)</span><span class="field-val" id="v_bfs">76px</span></div>
+            <input type="range" id="b_font_size" min="36" max="130" step="1" value="76" oninput="onBlurSlider(false)" />
+          </div>
+          <div class="field">
+            <div class="field-head"><span>Neon Glow Blur (0–12)</span><span class="field-val" id="v_bne">5</span></div>
+            <input type="range" id="b_neon_blur" min="0" max="12" step="1" value="5" oninput="onBlurSlider(false)" />
+          </div>
+          <div class="field">
+            <div class="field-head"><span>Subtitle Y Offset (+အပေါ် / -အောက်)</span><span class="field-val" id="v_boff">0px</span></div>
+            <input type="range" id="b_sub_offset" min="-150" max="150" step="1" value="0" oninput="onBlurSlider(false)" />
+          </div>
+
+          <div style="display:flex;flex-direction:column;gap:7px;margin-top:12px;">
+            <button class="btn primary full" onclick="saveBlurGlobal()">💾 Save Global (Project တစ်ခုလုံး)</button>
+            <button class="btn success full" onclick="saveBlurPerVideo()">🎯 Save This Video Only (blur_presets.json)</button>
+            <button class="btn full" onclick="clearBlurPerVideo()">✖ Remove This Video Override</button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== TAB 3: ALL SETTINGS ==================== -->
+    <section id="tab-settings" class="tab-pane">
+      <div class="row-between" style="margin-bottom:12px;">
+        <div style="color:var(--muted);font-size:13px;">
+          ပြင်သမျှအားလုံးကို <code>dub_config.json</code> ထဲ တိုက်ရိုက်သိမ်းပေးပါမယ်။
+        </div>
+        <button class="btn success" onclick="saveAllSettings()">💾 Save All Settings</button>
+      </div>
+
+      <div class="grid-2">
+        <div class="card">
+          <h2>🔊 Audio &amp; BGM Mix</h2>
+          <div class="field">
+            <div class="field-head"><strong>Dub Voice Volume (final_dub_volume)</strong><span class="field-val" id="v_dub_vol">0.90</span></div>
+            <input type="range" id="s_final_dub_volume" min="0.2" max="2.0" step="0.05" value="0.90" oninput="syncSettingLabels()" />
+          </div>
+          <div class="field">
+            <div class="field-head"><strong>BGM Volume (final_bg_volume)</strong><span class="field-val" id="v_bg_vol">2.40 (+7.6 dB)</span></div>
+            <input type="range" id="s_final_bg_volume" min="0.0" max="4.0" step="0.05" value="2.40" oninput="syncSettingLabels()" />
+          </div>
+          <label class="check"><input type="checkbox" id="s_skip_vocal_remove" /> Skip Vocal Remove (Demucs မသုံးဘဲ မူရင်းအသံအတိုင်း BG ထားမည်)</label>
+        </div>
+
+        <div class="card">
+          <h2>🎞️ Final Video Render &amp; Split</h2>
+          <div class="settings-grid">
+            <div class="field">
+              <div class="field-head"><strong>Target FPS</strong></div>
+              <select id="s_final_video_fps">
+                <option value="30">30 fps (Short Drama အကြည်+အမြန်ဆုံး)</option>
+                <option value="60">60 fps</option>
+                <option value="0">0 (မူရင်း FPS အတိုင်း)</option>
+              </select>
+            </div>
+            <div class="field">
+              <div class="field-head"><strong>Short Side Resolution</strong></div>
+              <select id="s_final_video_short_side">
+                <option value="1080">1080p (Full HD)</option>
+                <option value="720">720p (HD Fast)</option>
+              </select>
+            </div>
+            <div class="field">
+              <div class="field-head"><strong>HEVC Quality (CQ 18=Max .. 32=Small)</strong><span class="field-val" id="v_cq">26</span></div>
+              <input type="range" id="s_final_hevc_cq" min="18" max="32" step="1" value="26" oninput="syncSettingLabels()" />
+            </div>
+            <div class="field">
+              <div class="field-head"><strong>NVENC Preset</strong></div>
+              <select id="s_final_hevc_preset">
+                <option value="p1">p1 (Fastest)</option>
+                <option value="p2">p2</option>
+                <option value="p3">p3</option>
+                <option value="p4">p4 (Balanced Fast-HQ)</option>
+                <option value="p5">p5</option>
+                <option value="p6">p6 (Slower HQ)</option>
+                <option value="p7">p7 (Slowest Best)</option>
+              </select>
+            </div>
+            <div class="field">
+              <div class="field-head"><strong>Long Chunk Max (sec, ≤900)</strong></div>
+              <input type="number" id="s_long_chunk_max_sec" min="120" max="900" step="30" value="900" />
+            </div>
+          </div>
+          <div class="settings-grid" style="margin-top:6px;">
+            <label class="check"><input type="checkbox" id="s_render_final_mp4" /> Render Final MP4</label>
+            <label class="check"><input type="checkbox" id="s_burn_subtitles_into_mp4" /> Burn Hardsub into MP4</label>
+            <label class="check"><input type="checkbox" id="s_enable_video_upscale" /> Smart Upscale (&lt;1080p)</label>
+            <label class="check"><input type="checkbox" id="s_final_use_cuda_hwaccel" /> CUDA NVDEC Decode</label>
+            <label class="check"><input type="checkbox" id="s_export_neon_high_ass" /> Export Neon High ASS</label>
+            <label class="check"><input type="checkbox" id="s_skip_if_exists" /> Skip Completed Videos</label>
+          </div>
+        </div>
+
+        <div class="card">
+          <h2>🖥️ GPU Server, ASR &amp; Diarizer</h2>
+          <label class="check"><input type="checkbox" id="s_use_gpu_server" /> Use 3060 GPU Server</label>
+          <div class="field">
+            <div class="field-head"><strong>GPU Server URL</strong></div>
+            <div class="row" style="flex-wrap:nowrap;">
+              <input type="text" id="s_gpu_server_url" value="http://192.168.31.212:8000" />
+              <button class="btn sm" onclick="checkGpuHealth(document.getElementById('s_gpu_server_url').value)">Test</button>
+            </div>
+          </div>
+          <div class="settings-grid">
+            <div class="field">
+              <div class="field-head"><strong>ASR Engine</strong></div>
+              <select id="s_asr_engine">
+                <option value="paraformer">paraformer (Alibaba Paraformer-ZH)</option>
+                <option value="minicpm">minicpm (MiniCPM-o 4.5 Direct Omni)</option>
+                <option value="whisper">whisper (Faster-Whisper)</option>
+                <option value="gemini_video">gemini_video (Direct Upload)</option>
+              </select>
+            </div>
+            <div class="field">
+              <div class="field-head"><strong>Diarizer Engine</strong></div>
+              <select id="s_diarizer_engine">
+                <option value="pyannote">pyannote (Community-1)</option>
+                <option value="minicpm">minicpm (Audio-Visual)</option>
+                <option value="campplus">campplus (CAM++)</option>
+                <option value="gemini">gemini</option>
+              </select>
+            </div>
+            <div class="field">
+              <div class="field-head"><strong>Main Dub Engine</strong></div>
+              <select id="s_main_dub_engine">
+                <option value="voxcpm">voxcpm (VoxCPM2 Burmese LoRA)</option>
+                <option value="edge">edge (Edge-TTS Offline Fallback)</option>
+              </select>
+            </div>
+            <div class="field">
+              <div class="field-head"><strong>HuggingFace Token (Optional)</strong></div>
+              <input type="password" id="s_hf_token" placeholder="hf_..." />
+            </div>
+          </div>
+        </div>
+
+        <div class="card">
+          <h2>🗣️ VoxCPM2 &amp; Voice Acting</h2>
+          <div class="settings-grid">
+            <div class="field">
+              <div class="field-head"><strong>CFG Value</strong><span class="field-val" id="v_cfg">1.65</span></div>
+              <input type="range" id="s_voxcpm_cfg_value" min="1.0" max="3.0" step="0.05" value="1.65" oninput="syncSettingLabels()" />
+            </div>
+            <div class="field">
+              <div class="field-head"><strong>Inference Steps</strong><span class="field-val" id="v_steps">15</span></div>
+              <input type="range" id="s_voxcpm_steps" min="6" max="30" step="1" value="15" oninput="syncSettingLabels()" />
+            </div>
+            <div class="field">
+              <div class="field-head"><strong>Base Speech Speed</strong><span class="field-val" id="v_bspd">1.12x</span></div>
+              <input type="range" id="s_voxcpm_base_speed" min="0.85" max="1.50" step="0.02" value="1.12" oninput="syncSettingLabels()" />
+            </div>
+            <div class="field">
+              <div class="field-head"><strong>Max Auto-Fit Speed</strong><span class="field-val" id="v_mspd">1.85x</span></div>
+              <input type="range" id="s_max_tts_speed" min="1.20" max="2.20" step="0.05" value="1.85" oninput="syncSettingLabels()" />
+            </div>
+          </div>
+          <div class="settings-grid" style="margin-top:6px;">
+            <label class="check"><input type="checkbox" id="s_use_voice_refs" /> Use Voice Refs (Voice Lock)</label>
+            <label class="check"><input type="checkbox" id="s_auto_extract_drama_voice_refs" /> Pure Auto-Extract Drama Refs</label>
+            <label class="check"><input type="checkbox" id="s_enable_emotion_acting" /> Emotion Acting (Volume/Speed)</label>
+            <label class="check"><input type="checkbox" id="s_enable_voxcpm_emotion_hint" /> VoxCPM Text Emotion Hint</label>
+          </div>
+        </div>
+      </div>
+
+      <div class="card">
+        <h2>🌐 Gemini Web (Fresh Guest) &amp; Subtitle/Timing Guards</h2>
+        <div class="settings-grid">
+          <label class="check"><input type="checkbox" id="s_gemini_fresh_guest_session" /> Fresh Guest Per Video (တစ်ပုဒ်စီ Guest အသစ် — ဇာတ်လမ်းအချိတ်အဆက်မိ)</label>
+          <label class="check"><input type="checkbox" id="s_gemini_fresh_guest_per_chunk" /> Reset Guest Every Chunk (Chunk တိုင်း Guest အသစ် — ပုံမှန် OFF ထားပါ)</label>
+          <label class="check"><input type="checkbox" id="s_auto_select_pro" /> Auto-Select Gemini Pro</label>
+          <label class="check"><input type="checkbox" id="s_enable_gemini_timing_fit" /> Gemini Timing-Fit Char Budget</label>
+          <label class="check"><input type="checkbox" id="s_auto_shorten_long_lines" /> Auto-Shorten Overlong Lines</label>
+          <label class="check"><input type="checkbox" id="s_merge_same_speaker_clauses" /> Merge Same-Speaker Clauses</label>
+          <label class="check"><input type="checkbox" id="s_tighten_asr_timestamps" /> Tighten ASR Timestamps on Vocals</label>
+          <label class="check"><input type="checkbox" id="s_no_mid_sentence_cut" /> No Mid-Sentence Cutoff</label>
+          <label class="check"><input type="checkbox" id="s_enforce_non_overlap" /> Enforce Non-Overlap Audio</label>
+          <label class="check"><input type="checkbox" id="s_deduplicate_adjacent_lines" /> Deduplicate Adjacent Lines</label>
+          <label class="check"><input type="checkbox" id="s_enable_voxcpm_hallucination_guard" /> VoxCPM Hallucination Guard</label>
+          <label class="check"><input type="checkbox" id="s_local_diarizer_override_gender" /> Diarizer Force Override Gender</label>
+          <label class="check"><input type="checkbox" id="s_chinese_sub_blur_fallback_box" /> Blur Fallback Box (if Auto misses)</label>
+        </div>
+        <div style="margin-top:14px;">
+          <button class="btn success" onclick="saveAllSettings()">💾 Save All Settings to dub_config.json</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== TAB 4: VOICE REFS & FONTS ==================== -->
+    <section id="tab-assets" class="tab-pane">
+      <div class="grid-2">
+        <div class="card">
+          <h2>
+            <span>🎙️ Studio Voice Refs (voice_refs/)</span>
+            <button class="btn sm primary" onclick="document.getElementById('refFileInput').click()">+ Upload .wav</button>
+          </h2>
+          <input type="file" id="refFileInput" accept=".wav,.mp3,.m4a" multiple style="display:none" />
+          <div style="font-size:12px;color:var(--muted);margin-bottom:10px;">
+            နာမည်ပေးပုံ: <code>female_normal_1.wav</code>, <code>male_deep_1.wav</code> စသည်ဖြင့် ထည့်ထားနိုင်ပါတယ်။
+          </div>
+          <div class="item-list" id="voiceRefList"></div>
+        </div>
+
+        <div class="card">
+          <h2>
+            <span>🔤 Custom Burmese Fonts (fonts/)</span>
+            <button class="btn sm primary" onclick="document.getElementById('fontFileInput').click()">+ Upload .ttf/.otf</button>
+          </h2>
+          <input type="file" id="fontFileInput" accept=".ttf,.otf" multiple style="display:none" />
+          <div style="font-size:12px;color:var(--muted);margin-bottom:10px;">
+            <code>Pyidaungsu-Bold.ttf</code> စတဲ့ ကိုယ်ကြိုက်တဲ့ မြန်မာ Font ဖိုင်ထည့်ထားရင် Final MP4 Render တဲ့အခါ အလိုအလျောက် ယူသုံးပေးပါမယ်။
+          </div>
+          <div class="item-list" id="fontList"></div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- Video Preview Modal -->
+  <div class="modal-bg" id="playerModal" onclick="if(event.target===this) closePlayer()">
+    <div class="modal-box">
+      <div class="row-between" style="margin-bottom:10px;">
+        <strong id="playerTitle">Preview</strong>
+        <button class="btn sm danger" onclick="closePlayer()">✖ Close</button>
+      </div>
+      <video id="modalVideo" controls playsinline></video>
+    </div>
+  </div>
+
+  <div id="toast"></div>
+
+  <script>
+    // ==================== GLOBAL STATE ====================
+    let gConfig = {};
+    let gPresets = {};
+    let gVideos = [];
+    let gLogSeq = 0;
+
+    // Tuner state
+    let tVideo = null;       // currently selected video metadata object
+    let tImage = null;       // HTMLImageElement of current video frame
+    let tFrameToken = 0;
+    let tSeekTimer = null;
+    let tDragMode = null;    // 'new' | 'move' | 'nw' | 'ne' | 'sw' | 'se'
+    let tDragStart = null;   // { mx, my, bx, by, bw, bh }
+
+    // ==================== UTILITIES ====================
+    function showToast(msg, kind = 'ok') {
+      const el = document.getElementById('toast');
+      el.textContent = msg;
+      el.className = 'show ' + kind;
+      clearTimeout(el._t);
+      el._t = setTimeout(() => { el.className = ''; }, 3200);
+    }
+
+    function fmtTime(sec) {
+      const s = Math.max(0, Math.round(sec || 0));
+      const h = Math.floor(s / 3600);
+      const m = Math.floor((s % 3600) / 60);
+      const ss = s % 60;
+      const pad = n => String(n).padStart(2, '0');
+      return h > 0 ? `${h}:${pad(m)}:${pad(ss)}` : `${pad(m)}:${pad(ss)}`;
+    }
+
+    function escHtml(s) {
+      return String(s || '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+    }
+
+    async function apiJson(url, opts = {}) {
+      const res = await fetch(url, opts);
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error || `HTTP ${res.status}`);
+      return data;
+    }
+
+    // ==================== TABS ====================
+    document.querySelectorAll('nav.tabs button').forEach(btn => {
+      btn.addEventListener('click', () => switchTab(btn.dataset.tab));
+    });
+
+    function switchTab(tabId) {
+      document.querySelectorAll('nav.tabs button').forEach(b => b.classList.toggle('active', b.dataset.tab === tabId));
+      document.querySelectorAll('.tab-pane').forEach(p => p.classList.toggle('active', p.id === tabId));
+      if (tabId === 'tab-blur' && tImage) {
+        setTimeout(redrawCanvas, 30);
+      }
+    }
+
+    // ==================== CONFIG LOAD & SAVE ====================
+    async function loadConfigAndPresets() {
+      try {
+        [gConfig, gPresets] = await Promise.all([
+          apiJson('/api/config'),
+          apiJson('/api/presets'),
+        ]);
+        populateSettingsUI();
+        updateQuickMixInfo();
+      } catch (e) {
+        showToast('Config load error: ' + e.message, 'err');
+      }
+    }
+
+    function setVal(id, val) {
+      const el = document.getElementById(id);
+      if (!el || val === undefined || val === null) return;
+      if (el.type === 'checkbox') el.checked = Boolean(val);
+      else el.value = String(val);
+    }
+
+    function populateSettingsUI() {
+      const keys = [
+        'final_dub_volume', 'final_bg_volume', 'skip_vocal_remove',
+        'final_video_fps', 'final_video_short_side', 'final_hevc_cq',
+        'final_hevc_preset', 'long_chunk_max_sec', 'render_final_mp4',
+        'burn_subtitles_into_mp4', 'enable_video_upscale', 'final_use_cuda_hwaccel',
+        'export_neon_high_ass', 'skip_if_exists', 'use_gpu_server', 'gpu_server_url',
+        'asr_engine', 'diarizer_engine', 'main_dub_engine', 'hf_token',
+        'voxcpm_cfg_value', 'voxcpm_steps', 'voxcpm_base_speed', 'max_tts_speed',
+        'use_voice_refs', 'auto_extract_drama_voice_refs', 'enable_emotion_acting',
+        'enable_voxcpm_emotion_hint', 'gemini_fresh_guest_session',
+        'gemini_fresh_guest_per_chunk', 'auto_select_pro', 'enable_gemini_timing_fit',
+        'auto_shorten_long_lines', 'merge_same_speaker_clauses', 'tighten_asr_timestamps',
+        'no_mid_sentence_cut', 'enforce_non_overlap', 'deduplicate_adjacent_lines',
+        'enable_voxcpm_hallucination_guard', 'local_diarizer_override_gender',
+        'chinese_sub_blur_fallback_box',
+      ];
+      for (const k of keys) {
+        setVal('s_' + k, gConfig[k]);
+      }
+      syncSettingLabels();
+    }
+
+    function syncSettingLabels() {
+      const dub = parseFloat(document.getElementById('s_final_dub_volume').value || '0.9');
+      const bg = parseFloat(document.getElementById('s_final_bg_volume').value || '2.4');
+      const bgDb = bg > 0.01 ? (20 * Math.log10(bg)).toFixed(1) : '-inf';
+      document.getElementById('v_dub_vol').textContent = dub.toFixed(2);
+      document.getElementById('v_bg_vol').textContent = `${bg.toFixed(2)} (${bg >= 1 ? '+' : ''}${bgDb} dB)`;
+      document.getElementById('v_cq').textContent = document.getElementById('s_final_hevc_cq').value;
+      document.getElementById('v_cfg').textContent = parseFloat(document.getElementById('s_voxcpm_cfg_value').value).toFixed(2);
+      document.getElementById('v_steps').textContent = document.getElementById('s_voxcpm_steps').value;
+      document.getElementById('v_bspd').textContent = parseFloat(document.getElementById('s_voxcpm_base_speed').value).toFixed(2) + 'x';
+      document.getElementById('v_mspd').textContent = parseFloat(document.getElementById('s_max_tts_speed').value).toFixed(2) + 'x';
+    }
+
+    function updateQuickMixInfo() {
+      const dub = Number(gConfig.final_dub_volume ?? 0.9).toFixed(2);
+      const bg = Number(gConfig.final_bg_volume ?? 2.4).toFixed(2);
+      const fps = gConfig.final_video_fps ?? 30;
+      const bstyle = gConfig.chinese_sub_blur_style ?? 'frosted';
+      const guest = gConfig.gemini_fresh_guest_session !== false ? 'Fresh Guest ON' : 'Saved Profile';
+      document.getElementById('quickMixInfo').textContent =
+        `Dub ${dub} | BG ${bg} | ${fps || 'Src'}fps | Blur: ${bstyle} | Gemini: ${guest}`;
+    }
+
+    async function saveAllSettings() {
+      const payload = {
+        final_dub_volume: parseFloat(document.getElementById('s_final_dub_volume').value),
+        final_bg_volume: parseFloat(document.getElementById('s_final_bg_volume').value),
+        skip_vocal_remove: document.getElementById('s_skip_vocal_remove').checked,
+        final_video_fps: parseInt(document.getElementById('s_final_video_fps').value, 10),
+        final_video_short_side: parseInt(document.getElementById('s_final_video_short_side').value, 10),
+        final_hevc_cq: parseInt(document.getElementById('s_final_hevc_cq').value, 10),
+        final_hevc_preset: document.getElementById('s_final_hevc_preset').value,
+        long_chunk_max_sec: parseFloat(document.getElementById('s_long_chunk_max_sec').value),
+        render_final_mp4: document.getElementById('s_render_final_mp4').checked,
+        burn_subtitles_into_mp4: document.getElementById('s_burn_subtitles_into_mp4').checked,
+        enable_video_upscale: document.getElementById('s_enable_video_upscale').checked,
+        final_use_cuda_hwaccel: document.getElementById('s_final_use_cuda_hwaccel').checked,
+        export_neon_high_ass: document.getElementById('s_export_neon_high_ass').checked,
+        skip_if_exists: document.getElementById('s_skip_if_exists').checked,
+        use_gpu_server: document.getElementById('s_use_gpu_server').checked,
+        gpu_server_url: document.getElementById('s_gpu_server_url').value.trim(),
+        asr_engine: document.getElementById('s_asr_engine').value,
+        diarizer_engine: document.getElementById('s_diarizer_engine').value,
+        main_dub_engine: document.getElementById('s_main_dub_engine').value,
+        hf_token: document.getElementById('s_hf_token').value.trim(),
+        voxcpm_cfg_value: parseFloat(document.getElementById('s_voxcpm_cfg_value').value),
+        voxcpm_steps: parseInt(document.getElementById('s_voxcpm_steps').value, 10),
+        voxcpm_base_speed: parseFloat(document.getElementById('s_voxcpm_base_speed').value),
+        max_tts_speed: parseFloat(document.getElementById('s_max_tts_speed').value),
+        use_voice_refs: document.getElementById('s_use_voice_refs').checked,
+        auto_extract_drama_voice_refs: document.getElementById('s_auto_extract_drama_voice_refs').checked,
+        enable_emotion_acting: document.getElementById('s_enable_emotion_acting').checked,
+        enable_voxcpm_emotion_hint: document.getElementById('s_enable_voxcpm_emotion_hint').checked,
+        gemini_fresh_guest_session: document.getElementById('s_gemini_fresh_guest_session').checked,
+        gemini_fresh_guest_per_chunk: document.getElementById('s_gemini_fresh_guest_per_chunk').checked,
+        auto_select_pro: document.getElementById('s_auto_select_pro').checked,
+        enable_gemini_timing_fit: document.getElementById('s_enable_gemini_timing_fit').checked,
+        auto_shorten_long_lines: document.getElementById('s_auto_shorten_long_lines').checked,
+        merge_same_speaker_clauses: document.getElementById('s_merge_same_speaker_clauses').checked,
+        tighten_asr_timestamps: document.getElementById('s_tighten_asr_timestamps').checked,
+        no_mid_sentence_cut: document.getElementById('s_no_mid_sentence_cut').checked,
+        enforce_non_overlap: document.getElementById('s_enforce_non_overlap').checked,
+        deduplicate_adjacent_lines: document.getElementById('s_deduplicate_adjacent_lines').checked,
+        enable_voxcpm_hallucination_guard: document.getElementById('s_enable_voxcpm_hallucination_guard').checked,
+        local_diarizer_override_gender: document.getElementById('s_local_diarizer_override_gender').checked,
+        chinese_sub_blur_fallback_box: document.getElementById('s_chinese_sub_blur_fallback_box').checked,
+      };
+      try {
+        const res = await apiJson('/api/config', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(payload),
+        });
+        gConfig = res.config;
+        updateQuickMixInfo();
+        showToast('Settings အားလုံး dub_config.json ထဲ သိမ်းပြီးပါပြီ!', 'ok');
+      } catch (e) {
+        showToast('Save failed: ' + e.message, 'err');
+      }
+    }
+
+    // ==================== GPU HEALTH ====================
+    async function checkGpuHealth(overrideUrl = '') {
+      const dot = document.getElementById('gpuDot');
+      const txt = document.getElementById('gpuText');
+      dot.className = 'dot';
+      txt.textContent = 'GPU: Checking...';
+      try {
+        const qs = overrideUrl ? ('?url=' + encodeURIComponent(overrideUrl)) : '';
+        const res = await apiJson('/api/gpu_health' + qs);
+        if (res.online) {
+          dot.className = 'dot ok';
+          const gpu = res.info?.gpu || 'Online';
+          const lora = res.info?.lora_loaded ? 'LoRA ✓' : 'Base';
+          txt.textContent = `GPU ON (${gpu.replace('NVIDIA GeForce ', '')} · ${lora})`;
+        } else {
+          dot.className = 'dot err';
+          txt.textContent = 'GPU Server Offline';
+        }
+      } catch (e) {
+        dot.className = 'dot err';
+        txt.textContent = 'GPU Check Error';
+      }
+    }
+
+    // ==================== VIDEOS, UPLOAD & OUTPUTS ====================
+    async function loadVideos(keepSelection = false) {
+      try {
+        const res = await apiJson('/api/videos');
+        gVideos = res.videos || [];
+        renderVideoList();
+        populateTunerSelect(keepSelection);
+      } catch (e) {
+        showToast('Failed to list videos: ' + e.message, 'err');
+      }
+    }
+
+    function renderVideoList() {
+      const box = document.getElementById('videoList');
+      if (!gVideos.length) {
+        box.innerHTML = '<div style="color:var(--muted);font-size:13px;padding:12px 4px;">ဗီဒီယိုဖိုင် မရှိသေးပါ (အပေါ်မှာ ဆွဲထည့်နိုင်ပါတယ်)</div>';
+        return;
+      }
+      box.innerHTML = gVideos.map((v, i) => `
+        <div class="item-row">
+          <div style="min-width:0;flex:1;">
+            <div style="font-weight:600;word-break:break-all;">${escHtml(v.name)}</div>
+            <div class="item-meta">
+              <span class="tag ${v.folder === 'input_long' ? 'long' : 'short'}">${escHtml(v.folder)}</span>
+              ${v.has_preset ? '<span class="tag preset">Custom Blur</span>' : ''}
+              &nbsp;${v.width}×${v.height} · ${fmtTime(v.duration_sec)} · ${v.size_mb} MB
+            </div>
+          </div>
+          <div class="row">
+            <button class="btn sm primary" onclick="openVideoInTuner(${i})">🔲 Blur</button>
+            <button class="btn sm danger" onclick="deleteInputVideo(${i})">🗑</button>
+          </div>
+        </div>
+      `).join('');
+    }
+
+    function openVideoInTuner(idx) {
+      const sel = document.getElementById('tunerVideoSelect');
+      sel.value = String(idx);
+      onTunerVideoChange();
+      switchTab('tab-blur');
+    }
+
+    async function deleteInputVideo(idx) {
+      const v = gVideos[idx];
+      if (!v || !confirm(`'${v.name}' ကို ဖျက်မှာ သေချာပါသလား?`)) return;
+      try {
+        await apiJson('/api/delete_video', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ path: v.rel_path }),
+        });
+        showToast('Deleted ' + v.name, 'ok');
+        await loadVideos(false);
+      } catch (e) {
+        showToast('Delete failed: ' + e.message, 'err');
+      }
+    }
+
+    // Drag & drop + click upload
+    const dz = document.getElementById('videoDropzone');
+    const vInput = document.getElementById('videoFileInput');
+    dz.addEventListener('dragover', e => { e.preventDefault(); dz.classList.add('drag'); });
+    dz.addEventListener('dragleave', () => dz.classList.remove('drag'));
+    dz.addEventListener('drop', e => {
+      e.preventDefault();
+      dz.classList.remove('drag');
+      if (e.dataTransfer.files?.length) uploadVideos(e.dataTransfer.files);
+    });
+    vInput.addEventListener('change', () => {
+      if (vInput.files?.length) uploadVideos(vInput.files);
+      vInput.value = '';
+    });
+
+    async function uploadVideos(fileList) {
+      const folder = document.getElementById('uploadFolder').value;
+      const prog = document.getElementById('uploadProgText');
+      for (const file of fileList) {
+        await new Promise((resolve, reject) => {
+          const xhr = new XMLHttpRequest();
+          xhr.open('POST', `/api/upload_video?folder=${encodeURIComponent(folder)}`);
+          xhr.setRequestHeader('X-Filename', encodeURIComponent(file.name));
+          xhr.upload.onprogress = ev => {
+            if (ev.lengthComputable) {
+              const pct = ((ev.loaded / ev.total) * 100).toFixed(1);
+              prog.textContent = `Uploading ${file.name} -> ${folder}/ (${pct}%)...`;
+            }
+          };
+          xhr.onload = () => {
+            if (xhr.status >= 200 && xhr.status < 300) {
+              showToast(`Uploaded ${file.name} -> ${folder}/`, 'ok');
+              resolve();
+            } else {
+              showToast(`Upload failed: ${xhr.responseText}`, 'err');
+              resolve();
+            }
+          };
+          xhr.onerror = () => { showToast('Upload network error', 'err'); resolve(); };
+          xhr.send(file);
+        });
+      }
+      prog.textContent = '';
+      await loadVideos(true);
+    }
+
+    async function loadOutputs() {
+      try {
+        const res = await apiJson('/api/outputs');
+        const list = res.outputs || [];
+        const box = document.getElementById('outputList');
+        if (!list.length) {
+          box.innerHTML = '<div style="color:var(--muted);font-size:13px;padding:12px 4px;">ထွက်ပြီးသား Output ဖိုင် မရှိသေးပါ</div>';
+          return;
+        }
+        box.innerHTML = list.map(o => {
+          const filesSummary = o.files.map(f => `${f.name} (${f.size_mb} MB)`).join(' · ');
+          const mp4Url = o.mp4_rel ? `/api/file?scope=output&path=${encodeURIComponent(o.mp4_rel)}` : '';
+          return `
+            <div class="item-row">
+              <div style="min-width:0;flex:1;">
+                <div style="font-weight:600;word-break:break-all;">${escHtml(o.folder)}</div>
+                <div class="item-meta">${escHtml(filesSummary)}</div>
+              </div>
+              <div class="row">
+                ${o.has_mp4 ? `<button class="btn sm primary" onclick="openPlayer('${escHtml(o.folder)}','${mp4Url}')">▶ Watch</button>` : ''}
+                ${o.has_mp4 ? `<a class="btn sm" href="${mp4Url}&download=1">⬇ MP4</a>` : ''}
+                ${o.has_mp4 ? `<button class="btn sm amber" onclick="deleteOutputMp4('${escHtml(o.folder)}')" title="MP4 တစ်ဖိုင်တည်းဖျက်ပြီး Blur/BGM အသစ်နဲ့ ပြန်ထုတ်ရန်">🔄 Re-Render</button>` : '<span class="tag">MP4 Ready to Render</span>'}
+              </div>
+            </div>
+          `;
+        }).join('');
+      } catch (e) {
+        showToast('Output list error: ' + e.message, 'err');
+      }
+    }
+
+    async function deleteOutputMp4(folder) {
+      if (!confirm(`'${folder}' ထဲက .mp4 ဖိုင်ကို ဖျက်မလား?\n(SRT + Dub + BG မပျက်ပါ — ပြီးရင် Start Dubbing နှိပ်လိုက်ရင် Blur/BGM အသစ်နဲ့ MP4 တန်းပြန်ထုတ်ပေးပါမယ်)`)) return;
+      try {
+        await apiJson('/api/delete_output_mp4', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ folder }),
+        });
+        showToast('MP4 ဖျက်ပြီးပါပြီ — Start Dubbing နှိပ်ပြီး ပြန် Render နိုင်ပါပြီ!', 'ok');
+        await loadOutputs();
+      } catch (e) {
+        showToast('Error: ' + e.message, 'err');
+      }
+    }
+
+    function openPlayer(title, url) {
+      document.getElementById('playerTitle').textContent = title;
+      const vid = document.getElementById('modalVideo');
+      vid.src = url;
+      document.getElementById('playerModal').classList.add('show');
+      vid.play().catch(() => {});
+    }
+
+    function closePlayer() {
+      const vid = document.getElementById('modalVideo');
+      vid.pause();
+      vid.removeAttribute('src');
+      vid.load();
+      document.getElementById('playerModal').classList.remove('show');
+    }
+
+    async function openFolder(relPath) {
+      try {
+        await apiJson('/api/open_folder', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ path: relPath }),
+        });
+      } catch (e) {
+        showToast('Open folder: ' + e.message, 'err');
+      }
+    }
+
+    // ==================== PIPELINE RUNNER & LIVE LOGS ====================
+    async function startPipeline() {
+      try {
+        await apiJson('/api/run_start', { method: 'POST' });
+        gLogSeq = 0;
+        document.getElementById('logBox').textContent = '';
+        showToast('Dubbing Pipeline စတင်လိုက်ပါပြီ!', 'ok');
+        pollLogs();
+      } catch (e) {
+        showToast('Start failed: ' + e.message, 'err');
+      }
+    }
+
+    async function stopPipeline() {
+      try {
+        await apiJson('/api/run_stop', { method: 'POST' });
+        showToast('Pipeline ရပ်လိုက်ပါပြီ', 'amber');
+        pollLogs();
+      } catch (e) {
+        showToast('Stop failed: ' + e.message, 'err');
+      }
+    }
+
+    async function sendEnter() {
+      try {
+        await apiJson('/api/send_enter', { method: 'POST' });
+        showToast('Sent Enter (Continue)', 'ok');
+      } catch (e) {
+        showToast('Send Enter failed: ' + e.message, 'err');
+      }
+    }
+
+    let prevRunning = false;
+    async function pollLogs() {
+      try {
+        const res = await apiJson(`/api/logs?since=${gLogSeq}`);
+        const running = Boolean(res.running);
+        document.getElementById('btnStart').disabled = running;
+        document.getElementById('btnStop').disabled = !running;
+        document.getElementById('btnEnter').disabled = !running;
+
+        const rDot = document.getElementById('runDot');
+        const rTxt = document.getElementById('runText');
+        if (running) {
+          rDot.className = 'dot run';
+          rTxt.textContent = `Running (${fmtTime(res.elapsed_sec)})`;
+        } else {
+          rDot.className = res.last_exit_code === 0 ? 'dot ok' : (res.last_exit_code ? 'dot err' : 'dot');
+          rTxt.textContent = res.last_exit_code === null ? 'Idle' : (res.last_exit_code === 0 ? 'Completed' : `Stopped (${res.last_exit_code})`);
+        }
+
+        if (res.lines && res.lines.length) {
+          const box = document.getElementById('logBox');
+          const nearBottom = (box.scrollHeight - box.scrollTop - box.clientHeight) < 60;
+          const chunk = res.lines.join('\n') + '\n';
+          if (gLogSeq === 0) box.textContent = chunk;
+          else box.textContent += chunk;
+          if (nearBottom || gLogSeq === 0) box.scrollTop = box.scrollHeight;
+        }
+        gLogSeq = res.seq || gLogSeq;
+
+        const pWrap = document.getElementById('progWrap');
+        if (res.progress_line) {
+          pWrap.classList.add('show');
+          document.getElementById('progText').textContent = res.progress_line;
+          const m = res.progress_line.match(/(\d+(?:\.\d+)?)%/);
+          const pct = m ? Math.min(100, parseFloat(m[1])) : 0;
+          document.getElementById('progPct').textContent = pct.toFixed(1) + '%';
+          document.getElementById('progFill').style.width = pct + '%';
+        } else {
+          pWrap.classList.remove('show');
+        }
+
+        if (prevRunning && !running) {
+          loadOutputs();
+        }
+        prevRunning = running;
+      } catch (e) {}
+    }
+
+    // ==================== VISUAL BLUR & SUBTITLE TUNER ====================
+    function populateTunerSelect(keepSelection) {
+      const sel = document.getElementById('tunerVideoSelect');
+      const prevRel = (keepSelection && tVideo) ? tVideo.rel_path : null;
+      if (!gVideos.length) {
+        sel.innerHTML = '<option value="">-- No videos found --</option>';
+        tVideo = null;
+        tImage = null;
+        document.getElementById('blurCanvas').style.display = 'none';
+        document.getElementById('canvasEmpty').style.display = 'block';
+        return;
+      }
+      sel.innerHTML = gVideos.map((v, i) =>
+        `<option value="${i}">${escHtml(v.rel_path)} (${v.width}×${v.height}${v.has_preset ? ' ★' : ''})</option>`
+      ).join('');
+      let targetIdx = 0;
+      if (prevRel) {
+        const found = gVideos.findIndex(v => v.rel_path === prevRel);
+        if (found >= 0) targetIdx = found;
+      }
+      sel.value = String(targetIdx);
+      onTunerVideoChange();
+    }
+
+    function onTunerVideoChange() {
+      const sel = document.getElementById('tunerVideoSelect');
+      const idx = parseInt(sel.value, 10);
+      if (isNaN(idx) || !gVideos[idx]) return;
+      tVideo = gVideos[idx];
+
+      // Load per-video preset if present, else global config
+      const ov = gPresets[tVideo.name] || gPresets[tVideo.stem] || null;
+      const isLand = tVideo.width > tVideo.height;
+      const defFs = isLand ? (gConfig.subtitle_font_size_landscape ?? 76) : (gConfig.subtitle_font_size_portrait ?? 88);
+      const mbox = (ov?.manual_box?.length === 4)
+        ? ov.manual_box
+        : ((gConfig.chinese_sub_blur_manual_box?.length === 4) ? gConfig.chinese_sub_blur_manual_box : [0.15, 0.835, 0.70, 0.072]);
+
+      document.getElementById('b_mode').value = ov?.mode || gConfig.chinese_sub_blur_mode || 'manual';
+      document.getElementById('b_style').value = ov?.style || gConfig.chinese_sub_blur_style || 'frosted';
+      document.getElementById('b_dynamic').checked = (ov?.dynamic ?? gConfig.chinese_sub_blur_dynamic ?? true);
+      document.getElementById('b_align_sub').checked = (ov?.align_my_sub ?? gConfig.chinese_sub_blur_align_my_sub ?? true);
+      document.getElementById('b_x').value = (mbox[0] * 100).toFixed(1);
+      document.getElementById('b_y').value = (mbox[1] * 100).toFixed(1);
+      document.getElementById('b_w').value = (mbox[2] * 100).toFixed(1);
+      document.getElementById('b_h').value = (mbox[3] * 100).toFixed(1);
+      document.getElementById('b_strength').value = ov?.strength ?? gConfig.chinese_sub_blur_strength ?? 14;
+      document.getElementById('b_tint').value = Math.round((ov?.tint ?? gConfig.chinese_sub_blur_tint ?? 0.25) * 100);
+      document.getElementById('b_font_size').value = ov?.font_size ?? defFs;
+      document.getElementById('b_neon_blur').value = gConfig.subtitle_neon_blur ?? 5;
+      document.getElementById('b_sub_offset').value = ov?.margin_v_offset ?? gConfig.subtitle_margin_v_offset ?? 0;
+
+      updateBlurLabels();
+
+      const slider = document.getElementById('timeSlider');
+      slider.max = String(Math.max(1, (tVideo.duration_sec || 60) - 0.5));
+      const initT = Math.min(Math.max(4, tVideo.duration_sec * 0.08), Math.max(0.5, tVideo.duration_sec - 1));
+      slider.value = initT.toFixed(1);
+
+      document.getElementById('tunerStatus').textContent =
+        `${tVideo.name} (${tVideo.width}×${tVideo.height}, ${fmtTime(tVideo.duration_sec)}) — ${ov ? '★ Per-Video Preset Loaded' : 'Global Config Loaded'}`;
+      requestFrame(initT);
+    }
+
+    function updateBlurLabels() {
+      document.getElementById('v_bx').textContent = parseFloat(document.getElementById('b_x').value).toFixed(1) + '%';
+      document.getElementById('v_by').textContent = parseFloat(document.getElementById('b_y').value).toFixed(1) + '%';
+      document.getElementById('v_bw').textContent = parseFloat(document.getElementById('b_w').value).toFixed(1) + '%';
+      document.getElementById('v_bh').textContent = parseFloat(document.getElementById('b_h').value).toFixed(1) + '%';
+      document.getElementById('v_bstr').textContent = document.getElementById('b_strength').value;
+      document.getElementById('v_btint').textContent = document.getElementById('b_tint').value + '%';
+      document.getElementById('v_bfs').textContent = document.getElementById('b_font_size').value + 'px';
+      document.getElementById('v_bne').textContent = document.getElementById('b_neon_blur').value;
+      const off = parseInt(document.getElementById('b_sub_offset').value, 10);
+      document.getElementById('v_boff').textContent = (off >= 0 ? '+' : '') + off + 'px';
+    }
+
+    function onBlurSlider(switchToManual) {
+      if (switchToManual && document.getElementById('b_mode').value === 'auto') {
+        document.getElementById('b_mode').value = 'manual';
+      }
+      updateBlurLabels();
+      redrawCanvas();
+    }
+
+    document.getElementById('timeSlider').addEventListener('input', e => {
+      const t = parseFloat(e.target.value);
+      if (tVideo) document.getElementById('timeLabel').textContent = `${fmtTime(t)} / ${fmtTime(tVideo.duration_sec)}`;
+      clearTimeout(tSeekTimer);
+      tSeekTimer = setTimeout(() => requestFrame(t), 120);
+    });
+
+    function jumpTime(delta) {
+      if (!tVideo) return;
+      const sl = document.getElementById('timeSlider');
+      const nxt = Math.max(0, Math.min(parseFloat(sl.max), parseFloat(sl.value) + delta));
+      sl.value = nxt.toFixed(1);
+      requestFrame(nxt);
+    }
+
+    function requestFrame(t) {
+      if (!tVideo) return;
+      document.getElementById('timeLabel').textContent = `${fmtTime(t)} / ${fmtTime(tVideo.duration_sec)}`;
+      const token = ++tFrameToken;
+      const img = new Image();
+      img.onload = () => {
+        if (token !== tFrameToken) return;
+        tImage = img;
+        document.getElementById('canvasEmpty').style.display = 'none';
+        const canvas = document.getElementById('blurCanvas');
+        canvas.style.display = 'block';
+        canvas.width = img.naturalWidth;
+        canvas.height = img.naturalHeight;
+        redrawCanvas();
+      };
+      img.src = `/api/frame?path=${encodeURIComponent(tVideo.rel_path)}&t=${t.toFixed(2)}&max_w=960&_=${Date.now()}`;
+    }
+
+    function getBoxNorm() {
+      const xf = Math.max(0, Math.min(0.95, parseFloat(document.getElementById('b_x').value) / 100));
+      const yf = Math.max(0, Math.min(0.96, parseFloat(document.getElementById('b_y').value) / 100));
+      const wf = Math.max(0.04, Math.min(1 - xf, parseFloat(document.getElementById('b_w').value) / 100));
+      const hf = Math.max(0.02, Math.min(1 - yf, parseFloat(document.getElementById('b_h').value) / 100));
+      return { xf, yf, wf, hf };
+    }
+
+    function setBoxNorm(xf, yf, wf, hf) {
+      xf = Math.max(0, Math.min(0.95, xf));
+      yf = Math.max(0, Math.min(0.96, yf));
+      wf = Math.max(0.04, Math.min(1 - xf, wf));
+      hf = Math.max(0.02, Math.min(1 - yf, hf));
+      document.getElementById('b_x').value = (xf * 100).toFixed(1);
+      document.getElementById('b_y').value = (yf * 100).toFixed(1);
+      document.getElementById('b_w').value = (wf * 100).toFixed(1);
+      document.getElementById('b_h').value = (hf * 100).toFixed(1);
+      updateBlurLabels();
+    }
+
+    // Offscreen canvas for smooth feathered/frosted alpha compositing
+    const _offCanvas = document.createElement('canvas');
+    const _offCtx = _offCanvas.getContext('2d');
+
+    function redrawCanvas() {
+      if (!tImage) return;
+      const canvas = document.getElementById('blurCanvas');
+      const ctx = canvas.getContext('2d');
+      const W = canvas.width, H = canvas.height;
+
+      ctx.clearRect(0, 0, W, H);
+      ctx.drawImage(tImage, 0, 0, W, H);
+
+      const mode = document.getElementById('b_mode').value;
+      const style = document.getElementById('b_style').value;
+      const strength = parseInt(document.getElementById('b_strength').value, 10);
+      const tint = parseInt(document.getElementById('b_tint').value, 10) / 100;
+      const showBox = document.getElementById('b_show_box').checked;
+      const showSub = document.getElementById('b_show_sub').checked;
+      const alignSub = document.getElementById('b_align_sub').checked;
+
+      const { xf, yf, wf, hf } = getBoxNorm();
+      const bx = Math.round(xf * W);
+      const by = Math.round(yf * H);
+      const bw = Math.max(12, Math.round(wf * W));
+      const bh = Math.max(12, Math.round(hf * H));
+
+      // 1. Render live WYSIWYG blur effect
+      if (mode !== 'off') {
+        const scaleK = Math.min(W, H) / 1080;
+        const blurPx = Math.max(2, Math.round(strength * 0.72 * Math.max(0.4, scaleK)));
+
+        _offCanvas.width = bw;
+        _offCanvas.height = bh;
+        _offCtx.clearRect(0, 0, bw, bh);
+        _offCtx.save();
+
+        if (style === 'delogo') {
+          _offCtx.filter = `blur(${Math.max(4, blurPx + 3)}px)`;
+          _offCtx.drawImage(tImage, bx, by, bw, bh, 0, 0, bw, bh);
+        } else {
+          _offCtx.filter = `blur(${blurPx}px)`;
+          // Draw slightly expanded source region to avoid dark edge bleeding
+          const pad = Math.min(24, blurPx * 2);
+          _offCtx.drawImage(
+            tImage,
+            Math.max(0, bx - pad), Math.max(0, by - pad),
+            Math.min(W - Math.max(0, bx - pad), bw + pad * 2),
+            Math.min(H - Math.max(0, by - pad), bh + pad * 2),
+            -(bx - Math.max(0, bx - pad)), -(by - Math.max(0, by - pad)),
+            Math.min(W - Math.max(0, bx - pad), bw + pad * 2),
+            Math.min(H - Math.max(0, by - pad), bh + pad * 2)
+          );
+          _offCtx.filter = 'none';
+          if (style === 'frosted' && tint > 0.01) {
+            _offCtx.fillStyle = `rgba(0,0,0,${tint.toFixed(2)})`;
+            _offCtx.fillRect(0, 0, bw, bh);
+          }
+        }
+        _offCtx.restore();
+
+        // Apply cosine-like feathered edge fade for frosted / feathered
+        if (style === 'frosted' || style === 'feathered') {
+          _offCtx.save();
+          _offCtx.globalCompositeOperation = 'destination-in';
+          const fx = Math.max(6, Math.min(26, Math.round(bw * 0.055)));
+          const fy = Math.max(5, Math.min(18, Math.round(bh * 0.18)));
+
+          const gx = _offCtx.createLinearGradient(0, 0, bw, 0);
+          gx.addColorStop(0, 'rgba(0,0,0,0)');
+          gx.addColorStop(Math.min(0.45, fx / bw), 'rgba(0,0,0,1)');
+          gx.addColorStop(Math.max(0.55, 1 - fx / bw), 'rgba(0,0,0,1)');
+          gx.addColorStop(1, 'rgba(0,0,0,0)');
+          _offCtx.fillStyle = gx;
+          _offCtx.fillRect(0, 0, bw, bh);
+
+          const gy = _offCtx.createLinearGradient(0, 0, 0, bh);
+          gy.addColorStop(0, 'rgba(0,0,0,0)');
+          gy.addColorStop(Math.min(0.45, fy / bh), 'rgba(0,0,0,1)');
+          gy.addColorStop(Math.max(0.55, 1 - fy / bh), 'rgba(0,0,0,1)');
+          gy.addColorStop(1, 'rgba(0,0,0,0)');
+          _offCtx.fillStyle = gy;
+          _offCtx.fillRect(0, 0, bw, bh);
+          _offCtx.restore();
+        }
+
+        ctx.drawImage(_offCanvas, bx, by);
+      }
+
+      // 2. Render live Burmese Neon High Subtitle preview
+      if (showSub) {
+        const sample = document.getElementById('b_sample_text').value || 'ဒါက မြန်မာစာတန်း နမူနာပုံစံ ဖြစ်ပါတယ်';
+        const isLand = W > H;
+        const playH = isLand ? 1080 : 1920;
+        const fs1080 = parseInt(document.getElementById('b_font_size').value, 10);
+        const fsDisp = Math.max(12, Math.round(fs1080 * (H / playH)));
+        const neonBlur = parseInt(document.getElementById('b_neon_blur').value, 10);
+        const off1080 = parseInt(document.getElementById('b_sub_offset').value, 10);
+        const offDisp = Math.round(off1080 * (H / playH));
+
+        let midY;
+        if (alignSub && mode !== 'off') {
+          midY = by + bh * 0.5 - offDisp;
+        } else {
+          const baseMv = isLand ? 95 : 360;
+          midY = H - Math.round((baseMv + off1080) * (H / playH)) - fsDisp * 0.45;
+        }
+        midY = Math.max(fsDisp * 0.6, Math.min(H - fsDisp * 0.6, midY));
+
+        ctx.save();
+        ctx.font = `700 ${fsDisp}px "Pyidaungsu", "Myanmar Text", sans-serif`;
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.lineJoin = 'round';
+        ctx.shadowColor = 'rgba(0, 230, 255, 0.92)';
+        ctx.shadowBlur = Math.max(0, neonBlur * 2.4 * (H / playH));
+        ctx.lineWidth = Math.max(2, Math.round(4.5 * (H / playH)));
+        ctx.strokeStyle = '#00e6ff';
+        ctx.strokeText(sample, W / 2, midY);
+        ctx.shadowBlur = 0;
+        ctx.fillStyle = '#ffffff';
+        ctx.fillText(sample, W / 2, midY);
+        ctx.restore();
+      }
+
+      // 3. Draw Yellow Box Guide + 4 Corner Resize Handles
+      if (showBox && mode !== 'off') {
+        ctx.save();
+        ctx.strokeStyle = '#ffe600';
+        ctx.lineWidth = 2;
+        ctx.setLineDash([7, 5]);
+        ctx.strokeRect(bx, by, bw, bh);
+        ctx.setLineDash([]);
+        ctx.fillStyle = '#ffe600';
+        const hs = 9;
+        for (const [hx, hy] of [[bx, by], [bx + bw, by], [bx, by + bh], [bx + bw, by + bh]]) {
+          ctx.fillRect(hx - hs / 2, hy - hs / 2, hs, hs);
+        }
+        ctx.restore();
+      }
+    }
+
+    // Interactive Canvas Mouse Drag / Move / Corner Resize
+    const bCanvas = document.getElementById('blurCanvas');
+    function canvasCoords(ev) {
+      const r = bCanvas.getBoundingClientRect();
+      return {
+        x: (ev.clientX - r.left) * (bCanvas.width / r.width),
+        y: (ev.clientY - r.top) * (bCanvas.height / r.height),
+      };
+    }
+
+    bCanvas.addEventListener('pointerdown', ev => {
+      if (!tImage) return;
+      bCanvas.setPointerCapture(ev.pointerId);
+      const pt = canvasCoords(ev);
+      const W = bCanvas.width, H = bCanvas.height;
+      const { xf, yf, wf, hf } = getBoxNorm();
+      const bx = xf * W, by = yf * H, bw = wf * W, bh = hf * H;
+      const tol = 18;
+
+      const near = (x1, y1) => Math.hypot(pt.x - x1, pt.y - y1) <= tol;
+      if (near(bx, by)) tDragMode = 'nw';
+      else if (near(bx + bw, by)) tDragMode = 'ne';
+      else if (near(bx, by + bh)) tDragMode = 'sw';
+      else if (near(bx + bw, by + bh)) tDragMode = 'se';
+      else if (pt.x >= bx && pt.x <= bx + bw && pt.y >= by && pt.y <= by + bh) tDragMode = 'move';
+      else tDragMode = 'new';
+
+      tDragStart = { mx: pt.x, my: pt.y, bx, by, bw, bh };
+    });
+
+    bCanvas.addEventListener('pointermove', ev => {
+      if (!tDragMode || !tDragStart || !tImage) return;
+      const pt = canvasCoords(ev);
+      const W = bCanvas.width, H = bCanvas.height;
+      const dx = pt.x - tDragStart.mx;
+      const dy = pt.y - tDragStart.my;
+
+      if (tDragMode === 'new' && (Math.abs(dx) < 12 || Math.abs(dy) < 8)) return;
+
+      document.getElementById('b_mode').value = 'manual';
+      let nx = tDragStart.bx, ny = tDragStart.by, nw = tDragStart.bw, nh = tDragStart.bh;
+
+      if (tDragMode === 'move') {
+        nx = Math.max(0, Math.min(W - nw, tDragStart.bx + dx));
+        ny = Math.max(0, Math.min(H - nh, tDragStart.by + dy));
+      } else if (tDragMode === 'new') {
+        nx = Math.max(0, Math.min(tDragStart.mx, pt.x));
+        ny = Math.max(0, Math.min(tDragStart.my, pt.y));
+        nw = Math.min(W - nx, Math.abs(dx));
+        nh = Math.min(H - ny, Math.abs(dy));
+      } else if (tDragMode === 'nw') {
+        nx = Math.max(0, Math.min(tDragStart.bx + tDragStart.bw - 24, tDragStart.bx + dx));
+        ny = Math.max(0, Math.min(tDragStart.by + tDragStart.bh - 16, tDragStart.by + dy));
+        nw = tDragStart.bx + tDragStart.bw - nx;
+        nh = tDragStart.by + tDragStart.bh - ny;
+      } else if (tDragMode === 'ne') {
+        ny = Math.max(0, Math.min(tDragStart.by + tDragStart.bh - 16, tDragStart.by + dy));
+        nw = Math.max(24, Math.min(W - tDragStart.bx, tDragStart.bw + dx));
+        nh = tDragStart.by + tDragStart.bh - ny;
+      } else if (tDragMode === 'sw') {
+        nx = Math.max(0, Math.min(tDragStart.bx + tDragStart.bw - 24, tDragStart.bx + dx));
+        nw = tDragStart.bx + tDragStart.bw - nx;
+        nh = Math.max(16, Math.min(H - tDragStart.by, tDragStart.bh + dy));
+      } else if (tDragMode === 'se') {
+        nw = Math.max(24, Math.min(W - tDragStart.bx, tDragStart.bw + dx));
+        nh = Math.max(16, Math.min(H - tDragStart.by, tDragStart.bh + dy));
+      }
+
+      setBoxNorm(nx / W, ny / H, nw / W, nh / H);
+      redrawCanvas();
+    });
+
+    bCanvas.addEventListener('pointerup', () => { tDragMode = null; tDragStart = null; });
+    bCanvas.addEventListener('pointercancel', () => { tDragMode = null; tDragStart = null; });
+
+    async function runAutoBlur() {
+      if (!tVideo) { showToast('ဗီဒီယိုအရင်ရွေးပါ', 'err'); return; }
+      const btn = document.getElementById('btnAutoBlur');
+      btn.disabled = true;
+      btn.textContent = '🔍 Detecting...';
+      try {
+        const res = await apiJson('/api/auto_blur', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ path: tVideo.rel_path }),
+        });
+        if (res.ok && res.box) {
+          document.getElementById('b_mode').value = 'manual';
+          setBoxNorm(res.box[0], res.box[1], res.box[2], res.box[3]);
+          redrawCanvas();
+          showToast('တရုတ်စာတန်းနေရာ Auto-Detect ရှာတွေ့ပါပြီ!', 'ok');
+        } else {
+          showToast(res.message || 'Auto-Detect မတွေ့ပါ — Mouse နဲ့ ဆွဲသတ်မှတ်ပါ', 'err');
+        }
+      } catch (e) {
+        showToast('Auto-Detect error: ' + e.message, 'err');
+      } finally {
+        btn.disabled = false;
+        btn.textContent = '🔍 Auto-Detect Blur';
+      }
+    }
+
+    async function saveBlurGlobal() {
+      const { xf, yf, wf, hf } = getBoxNorm();
+      const isLand = tVideo ? (tVideo.width > tVideo.height) : true;
+      const payload = {
+        chinese_sub_blur_mode: document.getElementById('b_mode').value,
+        chinese_sub_blur_style: document.getElementById('b_style').value,
+        chinese_sub_blur_strength: parseInt(document.getElementById('b_strength').value, 10),
+        chinese_sub_blur_tint: Number((parseInt(document.getElementById('b_tint').value, 10) / 100).toFixed(2)),
+        chinese_sub_blur_dynamic: document.getElementById('b_dynamic').checked,
+        chinese_sub_blur_align_my_sub: document.getElementById('b_align_sub').checked,
+        chinese_sub_blur_manual_box: [Number(xf.toFixed(4)), Number(yf.toFixed(4)), Number(wf.toFixed(4)), Number(hf.toFixed(4))],
+        subtitle_neon_blur: parseInt(document.getElementById('b_neon_blur').value, 10),
+        subtitle_margin_v_offset: parseInt(document.getElementById('b_sub_offset').value, 10),
+      };
+      if (isLand) payload.subtitle_font_size_landscape = parseInt(document.getElementById('b_font_size').value, 10);
+      else payload.subtitle_font_size_portrait = parseInt(document.getElementById('b_font_size').value, 10);
+
+      try {
+        const res = await apiJson('/api/config', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(payload),
+        });
+        gConfig = res.config;
+        updateQuickMixInfo();
+        showToast('Global Blur & Subtitle Settings ကို dub_config.json ထဲ သိမ်းပြီးပါပြီ!', 'ok');
+      } catch (e) {
+        showToast('Save failed: ' + e.message, 'err');
+      }
+    }
+
+    async function saveBlurPerVideo() {
+      if (!tVideo) { showToast('ဗီဒီယိုအရင်ရွေးပါ', 'err'); return; }
+      const { xf, yf, wf, hf } = getBoxNorm();
+      const preset = {
+        mode: document.getElementById('b_mode').value,
+        style: document.getElementById('b_style').value,
+        strength: parseInt(document.getElementById('b_strength').value, 10),
+        tint: Number((parseInt(document.getElementById('b_tint').value, 10) / 100).toFixed(2)),
+        dynamic: document.getElementById('b_dynamic').checked,
+        align_my_sub: document.getElementById('b_align_sub').checked,
+        manual_box: [Number(xf.toFixed(4)), Number(yf.toFixed(4)), Number(wf.toFixed(4)), Number(hf.toFixed(4))],
+        margin_v_offset: parseInt(document.getElementById('b_sub_offset').value, 10),
+        font_size: parseInt(document.getElementById('b_font_size').value, 10),
+      };
+      try {
+        const res = await apiJson('/api/presets', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ video_name: tVideo.name, preset }),
+        });
+        gPresets = res.presets;
+        showToast(`'${tVideo.name}' အတွက် သီးသန့် Blur Preset သိမ်းပြီးပါပြီ!`, 'ok');
+        await loadVideos(true);
+      } catch (e) {
+        showToast('Save failed: ' + e.message, 'err');
+      }
+    }
+
+    async function clearBlurPerVideo() {
+      if (!tVideo) return;
+      try {
+        const res = await apiJson('/api/presets_delete', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ video_name: tVideo.name, video_stem: tVideo.stem }),
+        });
+        gPresets = res.presets;
+        showToast(res.removed ? 'Per-Video Override ဖျက်ပြီး Global ပြန်သုံးပါပြီ' : 'ဒီဗီဒီယိုမှာ သီးသန့် Override မရှိပါ', 'ok');
+        await loadVideos(true);
+      } catch (e) {
+        showToast('Error: ' + e.message, 'err');
+      }
+    }
+
+    // ==================== VOICE REFS & FONTS ====================
+    async function loadAssets() {
+      try {
+        const data = await apiJson('/api/assets');
+        const vBox = document.getElementById('voiceRefList');
+        if (!data.voice_refs.length) {
+          vBox.innerHTML = '<div style="color:var(--muted);font-size:13px;">voice_refs/ ထဲမှာ .wav ဖိုင် မရှိသေးပါ</div>';
+        } else {
+          vBox.innerHTML = data.voice_refs.map(r => `
+            <div class="item-row">
+              <div style="flex:1;min-width:140px;">
+                <div style="font-weight:600;">${escHtml(r.name)}</div>
+                <div class="item-meta"><span class="tag">${escHtml(r.group)}</span> ${r.size_kb} KB</div>
+              </div>
+              <audio controls preload="none" style="height:32px;max-width:220px;" src="/api/file?scope=voice_refs&path=${encodeURIComponent(r.rel_path)}"></audio>
+            </div>
+          `).join('');
+        }
+
+        const fBox = document.getElementById('fontList');
+        if (!data.fonts.length) {
+          fBox.innerHTML = '<div style="color:var(--muted);font-size:13px;">fonts/ ထဲမှာ Custom Font မရှိသေးပါ (System Pyidaungsu ကို သုံးနေပါမယ်)</div>';
+        } else {
+          fBox.innerHTML = data.fonts.map(f => `
+            <div class="item-row">
+              <div><strong>${escHtml(f.name)}</strong></div>
+              <div class="item-meta">${f.size_kb} KB</div>
+            </div>
+          `).join('');
+        }
+      } catch (e) {}
+    }
+
+    async function uploadAssetFiles(scope, files) {
+      for (const file of files) {
+        try {
+          const res = await fetch(`/api/upload_asset?scope=${encodeURIComponent(scope)}`, {
+            method: 'POST',
+            headers: { 'X-Filename': encodeURIComponent(file.name) },
+            body: file,
+          });
+          if (!res.ok) throw new Error(await res.text());
+          showToast(`Uploaded ${file.name} -> ${scope}/`, 'ok');
+        } catch (e) {
+          showToast('Upload failed: ' + e.message, 'err');
+        }
+      }
+      await loadAssets();
+    }
+
+    document.getElementById('refFileInput').addEventListener('change', e => {
+      if (e.target.files?.length) uploadAssetFiles('voice_refs', e.target.files);
+      e.target.value = '';
+    });
+    document.getElementById('fontFileInput').addEventListener('change', e => {
+      if (e.target.files?.length) uploadAssetFiles('fonts', e.target.files);
+      e.target.value = '';
+    });
+
+    // ==================== INIT ====================
+    async function refreshAll() {
+      await loadConfigAndPresets();
+      await Promise.all([loadVideos(true), loadOutputs(), loadAssets(), checkGpuHealth(), pollLogs()]);
+    }
+
+    // ==================== LIQUID GLASS THEME & SPECULAR SHEEN ====================
+    function applyGlassTheme(theme) {
+      const isCrystal = theme === 'crystal';
+      if (isCrystal) document.documentElement.setAttribute('data-theme', 'crystal');
+      else document.documentElement.removeAttribute('data-theme');
+      const icon = document.getElementById('themeIcon');
+      const txt = document.getElementById('themeText');
+      if (icon && txt) {
+        icon.textContent = isCrystal ? '🧊' : '✨';
+        txt.textContent = isCrystal ? 'Crystal' : 'Aurora';
+      }
+      try { localStorage.setItem('dub_glass_theme', isCrystal ? 'crystal' : 'aurora'); } catch (e) {}
+    }
+
+    function toggleGlassTheme() {
+      const cur = document.documentElement.getAttribute('data-theme') === 'crystal' ? 'crystal' : 'aurora';
+      applyGlassTheme(cur === 'crystal' ? 'aurora' : 'crystal');
+    }
+
+    try {
+      applyGlassTheme(localStorage.getItem('dub_glass_theme') || 'aurora');
+    } catch (e) {}
+
+    // Subtle specular reflection following pointer on Liquid Glass cards
+    document.addEventListener('pointermove', ev => {
+      const card = ev.target && ev.target.closest ? ev.target.closest('.card') : null;
+      if (!card) return;
+      const r = card.getBoundingClientRect();
+      card.style.setProperty('--mx', (ev.clientX - r.left).toFixed(1) + 'px');
+      card.style.setProperty('--my', (ev.clientY - r.top).toFixed(1) + 'px');
+    }, { passive: true });
+
+    refreshAll();
+    setInterval(pollLogs, 1500);
+  </script>
+</body>
+</html>
