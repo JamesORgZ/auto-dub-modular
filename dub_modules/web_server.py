@@ -618,6 +618,13 @@ def list_assets() -> dict[str, Any]:
     return {"voice_refs": refs, "fonts": fonts}
 
 
+def _read_app_version() -> str:
+    try:
+        return (BASE_DIR / "version.txt").read_text(encoding="utf-8").strip() or "?"
+    except Exception:
+        return "?"
+
+
 def check_gpu_health(override_url: Optional[str] = None) -> dict[str, Any]:
     cfg = load_json_safe(CONFIG_JSON_PATH)
     url_base = (override_url or str(cfg.get("gpu_server_url", "http://127.0.0.1:8000"))).strip()
@@ -762,7 +769,9 @@ class DubStudioHandler(BaseHTTPRequestHandler):
 
         if path == "/api/gpu_health":
             url_ov = (qs.get("url") or [""])[0]
-            self._send_json(check_gpu_health(url_ov or None))
+            _health = check_gpu_health(url_ov or None)
+            _health["app_version"] = _read_app_version()
+            self._send_json(_health)
             return
 
         if path == "/api/logs":
